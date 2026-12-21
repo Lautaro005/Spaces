@@ -16,7 +16,7 @@ serde_json = "1"
 reqwest = { version = "0.13", default-features = false, features = ["rustls", "json", "stream", "http2"] }
 rust-embed = { version = "8", features = ["include-exclude"] }
 mime_guess = "2"
-walkdir = "2"
+walkdir = "3"
 dirs = "7"
 chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
 sha2 = "0.11"
