@@ -141,7 +141,7 @@ async fn status() -> Json<Value> {
         "models_api_port": crate::modelapi::port(),
         "sandbox": {
             "native": native.name(),
-            "native_ok": sandbox::available(native).err().unwrap_or(""),
+            "native_missing": sandbox::available(native).err(),
             "docker": sandbox::docker_path().is_some(),
         },
         "tools": {

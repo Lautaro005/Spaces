@@ -298,7 +298,11 @@ async fn call(name: &str, a: &Value) -> Result<Value> {
         "call_space" => call_space(a).await,
         "call_tool" => {
             let st = store()?;
-            let args = a.get("args").cloned().unwrap_or(json!({}));
+            let args = a
+                .get("args")
+                .or_else(|| a.get("arguments"))
+                .cloned()
+                .unwrap_or(json!({}));
             supervisor::call_tool(&st, str_arg(a, "slug")?, str_arg(a, "tool")?, &args).await
         }
         "check_space" => {

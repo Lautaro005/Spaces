@@ -607,9 +607,11 @@ async fn ensure_python(inst: &Instance, dir: &Path) -> Result<()> {
     }
     inst.log("[spaces] instalando Python con uv (una sola vez para todos los spaces)…");
     let out = util::tokio_command(&uv)
-        .args(["python", "install"])
+        // 3.12: the version with wheels for almost everything; no shims in the user's PATH.
+        .args(["python", "install", "3.12", "--no-bin"])
         .current_dir(dir)
         .env("UV_PYTHON_INSTALL_DIR", &pd)
+        .env("UV_PYTHON_PREFERENCE", "only-managed")
         .env("UV_NO_PROGRESS", "1")
         .output()
         .await?;

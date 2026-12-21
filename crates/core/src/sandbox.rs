@@ -283,6 +283,11 @@ pub fn env(
     set("npm_config_cache", s(&state.join("cache").join("npm")));
     set("npm_config_update_notifier", "false".into());
     set("NO_UPDATE_NOTIFIER", "1".into());
+    if spec.network || spec.setup {
+        for (k, v) in net_env() {
+            set(&k, v);
+        }
+    }
     if cfg!(windows) {
         for k in [
             "SystemRoot",
@@ -409,6 +414,9 @@ fn bwrap(spec: &Spec) -> Result<Launch> {
     ]);
     let mut ro = vec![exe.clone(), bin.clone()];
     ro.extend(runtime_paths(spec.runner));
+    if net {
+        ro.extend(ca_files());
+    }
     for p in &ro {
         if p.starts_with("/usr") {
             continue;
@@ -436,6 +444,58 @@ fn bwrap(spec: &Spec) -> Result<Launch> {
         forward: !net,
         ..Default::default()
     })
+}
+
+/// Proxy and certificate settings the user's own tools use (a company proxy, a custom CA): a
+/// space only gets them while it can reach the internet (setup, or with the permission).
+const NET_VARS: &[&str] = &[
+    "HTTP_PROXY",
+    "HTTPS_PROXY",
+    "ALL_PROXY",
+    "NO_PROXY",
+    "http_proxy",
+    "https_proxy",
+    "all_proxy",
+    "no_proxy",
+    "SSL_CERT_FILE",
+    "SSL_CERT_DIR",
+    "REQUESTS_CA_BUNDLE",
+    "NODE_EXTRA_CA_CERTS",
+    "PIP_CERT",
+    "UV_NATIVE_TLS",
+    "UV_SYSTEM_CERTS",
+    "npm_config_cafile",
+    "npm_config_proxy",
+    "npm_config_https_proxy",
+    "npm_config_noproxy",
+];
+const CA_VARS: &[&str] = &[
+    "SSL_CERT_FILE",
+    "SSL_CERT_DIR",
+    "REQUESTS_CA_BUNDLE",
+    "NODE_EXTRA_CA_CERTS",
+    "PIP_CERT",
+    "npm_config_cafile",
+];
+
+pub fn net_env() -> Vec<(String, String)> {
+    NET_VARS
+        .iter()
+        .filter_map(|k| std::env::var(k).ok().map(|v| (k.to_string(), v)))
+        .collect()
+}
+
+/// Certificate files those settings point to (the sandbox has to be able to read them).
+pub fn ca_files() -> Vec<PathBuf> {
+    let mut v: Vec<PathBuf> = CA_VARS
+        .iter()
+        .filter_map(|k| std::env::var(k).ok())
+        .map(PathBuf::from)
+        .filter(|p| p.is_absolute() && p.exists())
+        .collect();
+    v.sort();
+    v.dedup();
+    v
 }
 
 /// A string for a sandbox profile.
@@ -486,6 +546,9 @@ fn mac(spec: &Spec) -> Result<Launch> {
     let net = spec.network || spec.setup;
     let mut ro = vec![exe.clone(), bin.clone()];
     ro.extend(runtime_paths(spec.runner));
+    if net {
+        ro.extend(ca_files());
+    }
     let profile = mac_profile(&dir, &ro, spec.port, spec.api_port, net);
     let pf = run_dir(spec.slug).join("sandbox.sb");
     util::write_atomic(&pf, profile.as_bytes(), true)?;
@@ -516,6 +579,9 @@ fn appcontainer(spec: &Spec) -> Result<Launch> {
     let mut ro: Vec<PathBuf> = vec![];
     if let Some(d) = exe.parent() {
         ro.push(d.to_path_buf());
+    }
+    if net {
+        ro.extend(ca_files());
     }
     for (_, p) in runtime_bins(spec.runner) {
         if let Some(d) = p.parent() {

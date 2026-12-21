@@ -5,6 +5,8 @@ import urllib.request
 
 API = os.environ.get("SPACES_API_URL", "http://127.0.0.1:47992/v1")
 TOKEN = os.environ.get("SPACES_TOKEN", "")
+# The API is local: never through a proxy, even if the space has one for the internet.
+_OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 
 
 def _req(path, body=None):
@@ -13,7 +15,7 @@ def _req(path, body=None):
         data=None if body is None else json.dumps(body).encode(),
         headers={"Authorization": f"Bearer {TOKEN}", "Content-Type": "application/json"},
     )
-    with urllib.request.urlopen(req, timeout=600) as r:
+    with _OPENER.open(req, timeout=600) as r:
         return json.loads(r.read())
 
 
