@@ -343,7 +343,10 @@ async fn delete_file(AxPath(slug): AxPath<String>, Query(q): Query<FileQ>) -> R 
 async fn open_browser(AxPath(slug): AxPath<String>) -> R {
     let st = supervisor::get().state(&slug);
     if st.status != "running" || st.port == 0 {
-        return Err(ApiError(StatusCode::CONFLICT, "el space no está corriendo".into()));
+        return Err(ApiError(
+            StatusCode::CONFLICT,
+            "el space no está corriendo".into(),
+        ));
     }
     crate::open_url(&format!("http://127.0.0.1:{}/", st.port))
         .map_err(|e| ApiError(StatusCode::BAD_REQUEST, e.to_string()))?;

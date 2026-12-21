@@ -30,7 +30,11 @@ fn port_arg(args: &[String]) -> u16 {
         .position(|a| a == "--port")
         .and_then(|i| args.get(i + 1))
         .and_then(|p| p.parse().ok())
-        .or_else(|| std::env::var("SPACES_PORT").ok().and_then(|p| p.parse().ok()))
+        .or_else(|| {
+            std::env::var("SPACES_PORT")
+                .ok()
+                .and_then(|p| p.parse().ok())
+        })
         .unwrap_or(DEFAULT_PORT)
 }
 
@@ -60,7 +64,13 @@ fn serve(args: &[String]) {
     let open = args.iter().any(|a| a == "--open");
     let rt = tokio::runtime::Runtime::new().expect("tokio");
     rt.block_on(async move {
-        if let Some(p) = spaces_core::running_port().await {
+        // Another port asked for explicitly: only that one counts.
+        let running = if port == DEFAULT_PORT {
+            spaces_core::running_port().await
+        } else {
+            http::running_on(port).await.then_some(port)
+        };
+        if let Some(p) = running {
             println!("Spaces is already running at http://127.0.0.1:{p}/");
             return;
         }
@@ -115,10 +125,7 @@ fn install_checker(handle: tauri::AppHandle) {
         Box::pin(async move {
             let label = format!("check-{}", CHECKS.fetch_add(1, Ordering::Relaxed));
             let parsed: tauri::Url = url.parse().ok()?;
-            let origin = format!(
-                "http://127.0.0.1:{}/",
-                parsed.port().unwrap_or(80)
-            );
+            let origin = format!("http://127.0.0.1:{}/", parsed.port().unwrap_or(80));
             let w = WebviewWindowBuilder::new(&handle, &label, WebviewUrl::External(parsed))
                 .title("Spaces check")
                 .visible(false)
@@ -213,7 +220,10 @@ fn desktop(port: u16) {
                         return true;
                     }
                     // Links to the web (and a space opened "in the browser") go to the browser.
-                    if s.starts_with("http://") || s.starts_with("https://") || s.starts_with("mailto:") {
+                    if s.starts_with("http://")
+                        || s.starts_with("https://")
+                        || s.starts_with("mailto:")
+                    {
                         let _ = spaces_core::open_url(s);
                     }
                     false

@@ -393,6 +393,62 @@ pub fn spawn(l: &Launch) -> Result<(AcChild, Pipes)> {
 #[cfg(test)]
 mod tests {
     use super::quote;
+    use crate::sandbox::{AppContainer, Launch};
+    use std::io::Read;
+
+    /// Runs `cmd /c type <file>` inside an AppContainer that may only use `space`.
+    fn type_file(space: &std::path::Path, file: &std::path::Path) -> String {
+        let cmd =
+            std::env::var("ComSpec").unwrap_or_else(|_| "C:\\Windows\\System32\\cmd.exe".into());
+        let env = ["SystemRoot", "SystemDrive", "WINDIR", "PATHEXT", "ComSpec"]
+            .iter()
+            .filter_map(|k| std::env::var(k).ok().map(|v| (k.to_string(), v)))
+            .collect();
+        let l = Launch {
+            program: cmd.into(),
+            args: vec![
+                "/c".into(),
+                "type".into(),
+                file.to_string_lossy().into_owned(),
+            ],
+            env,
+            cwd: space.to_path_buf(),
+            appcontainer: Some(AppContainer {
+                name: format!("spaces.test.{}", std::process::id()),
+                rw: vec![space.to_path_buf()],
+                ro: vec![],
+                network: false,
+            }),
+            ..Default::default()
+        };
+        let (child, (_i, mut o, mut e)) = super::spawn(&l).expect("spawn in AppContainer");
+        let mut out = String::new();
+        let _ = o.read_to_string(&mut out);
+        let mut err = String::new();
+        let _ = e.read_to_string(&mut err);
+        child.wait_blocking();
+        out + &err
+    }
+
+    /// The real check of the Windows isolation (needs Windows; CI runs it with `--ignored`).
+    #[test]
+    #[ignore]
+    fn appcontainer_sees_only_its_folder() {
+        let space = tempfile::tempdir().unwrap();
+        let other = tempfile::tempdir().unwrap();
+        std::fs::write(space.path().join("mine.txt"), "MINE-OK").unwrap();
+        std::fs::write(other.path().join("secret.txt"), "TOP-SECRET").unwrap();
+        let inside = type_file(space.path(), &space.path().join("mine.txt"));
+        assert!(
+            inside.contains("MINE-OK"),
+            "can't read its own folder: {inside}"
+        );
+        let outside = type_file(space.path(), &other.path().join("secret.txt"));
+        assert!(
+            !outside.contains("TOP-SECRET"),
+            "read a file outside its folder"
+        );
+    }
 
     #[test]
     fn quoting() {

@@ -1,0 +1,22 @@
+# Spaces
+
+> Spaces is a free, local app for macOS, Windows and Linux that creates, keeps and runs small apps made with AI ("spaces") on the user's own computer, like a local Hugging Face Spaces. Each space is a subfolder of a folder the user chooses, with its code, a README and a `space.json`, and runs isolated (macOS sandbox-exec, Linux bubblewrap, Windows AppContainer, or Docker). AI agents create, edit, run, test and use spaces over MCP. Part of the AI WorkStudio family (brain, OpenBlocks, Lumina, OpenCue). Built in Rust (axum + Tauri 2) with a React UI. License: Apache-2.0 with the Commons Clause.
+
+## Key facts
+
+- Install (macOS/Linux): `curl -fsSL https://raw.githubusercontent.com/Lautaro005/Spaces/main/install.sh | sh`
+- Install (Windows PowerShell): `irm https://raw.githubusercontent.com/Lautaro005/Spaces/main/install.ps1 | iex`
+- Command: `spaces` / `spaces start` (app), `spaces serve` (local server only), `spaces mcp` (MCP over stdio), `spaces update`, `spaces uninstall`, `spaces --version`
+- Local server: `http://127.0.0.1:47990` (health `GET /api/status` with `"app": "spaces"`; writes need the `X-Spaces: 1` header; real port in `~/.spaces/port` if 47990 is busy)
+- Kinds of space: static, gradio, streamlit, node, docker, tool (functions an AI calls as `<space>__<tool>`)
+- space.json: name, slug, description, type, version, run {command, setup, port, env}, models, permissions {network}, tools, icon
+- Models: Claude Code, Codex, Gemini CLI, Ollama, llama.cpp, OpenCue agents, through a local OpenAI-compatible API (`http://127.0.0.1:47992/v1`, token per space, only the models the space's `space.json` lists)
+- Isolation: a space sees only its folder; internet, Docker and deleting a space need the user's approval in the app
+- MCP tools: list_templates, list_spaces, get_space, create_space, list_files, read_file, write_file, edit_file, delete_file, update_manifest, run_space, stop_space, space_status, space_logs, call_space, call_tool, check_space, list_models, request_permission, delete_space
+- MCP by URL: port 47991 through Tailscale Funnel (port 10000), ngrok or Cloudflare, with a secret token; read-only by default
+
+## Links
+
+- [Docs](https://lautaro005.github.io/Spaces/docs.html)
+- [Changelog](https://lautaro005.github.io/Spaces/changelog.html)
+- [Source](https://github.com/Lautaro005/Spaces)

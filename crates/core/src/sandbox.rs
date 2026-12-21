@@ -309,9 +309,36 @@ pub fn env(
     e.into_iter().collect()
 }
 
+/// The program that runs inside the sandbox as `__bridge`: `spaces-bridge` when there is one (a
+/// small binary without the app's GUI libraries: the Linux AppImage needs it, since inside the
+/// sandbox its bundled libraries aren't there), or Spaces itself.
 fn spaces_exe() -> Result<PathBuf> {
     let p = std::env::current_exe()?;
-    Ok(p.canonicalize().unwrap_or(p))
+    let p = p.canonicalize().unwrap_or(p);
+    let name = if cfg!(windows) {
+        "spaces-bridge.exe"
+    } else {
+        "spaces-bridge"
+    };
+    let mut candidates: Vec<PathBuf> = vec![];
+    if let Some(b) = std::env::var_os("SPACES_BRIDGE") {
+        candidates.push(PathBuf::from(b));
+    }
+    if let Some(d) = p.parent() {
+        candidates.push(d.join(name));
+    }
+    // An AppImage: the bridge is installed next to the .AppImage file.
+    if let Some(a) = std::env::var_os("APPIMAGE") {
+        if let Some(d) = Path::new(&a).parent() {
+            candidates.push(d.join(name));
+        }
+    }
+    for c in candidates {
+        if c.is_file() {
+            return Ok(c.canonicalize().unwrap_or(c));
+        }
+    }
+    Ok(p)
 }
 
 /// Prepares the folders a sandbox writes in.

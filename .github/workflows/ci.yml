@@ -1,0 +1,126 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  rust:
+    name: Rust (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, ubuntu-22.04, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Linux dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf build-essential
+      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
+        with:
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+      # The UI is embedded in the binary; a placeholder is enough to compile and test.
+      - name: Placeholder UI
+        shell: bash
+        run: mkdir -p apps/desktop/dist && echo '<!doctype html><title>Spaces</title>' > apps/desktop/dist/index.html
+      - run: cargo fmt --all --check
+      - run: cargo clippy --workspace --all-targets -- -D warnings
+      - run: cargo test --workspace
+      # The Windows sandbox (AppContainer) for real: a process inside can read its own folder and
+      # not another one. Not blocking while the AppContainer backend is new (0.1.0).
+      - name: AppContainer isolation
+        if: runner.os == 'Windows'
+        continue-on-error: true
+        run: cargo test -p spaces-core appcontainer -- --ignored --nocapture
+      # bubblewrap for real on Linux: the server, the MCP, a static space and a tool space that
+      # can't read the home folder nor reach the internet.
+      - name: End-to-end with bubblewrap
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get install -y bubblewrap
+          curl -LsSf https://astral.sh/uv/install.sh | sh
+          cargo build -p spaces
+          PATH="$HOME/.local/bin:$PATH" .github/scripts/smoke.sh target/debug/spaces
+
+  ui:
+    name: UI
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/desktop/package-lock.json
+      - run: npm ci
+        working-directory: apps/desktop
+      - run: npm run build
+        working-directory: apps/desktop
+      - name: Every Spanish text has its English
+        run: node .github/scripts/check_i18n.mjs
+
+  installers:
+    name: Installers
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Versions agree
+        run: python3 .github/scripts/check_version.py
+      - run: sh -n install.sh
+      - run: shellcheck -S warning install.sh
+      - name: PowerShell syntax
+        shell: pwsh
+        run: |
+          $errors = $null
+          [System.Management.Automation.Language.Parser]::ParseFile("$PWD/install.ps1", [ref]$null, [ref]$errors) | Out-Null
+          if ($errors) { $errors; exit 1 }
+
+  # Supply chain (SOC 2 CC7.1 · ISO 27001 A.8.8): known vulnerabilities in the Rust and npm
+  # dependencies that ship in the app. Dependabot (.github/dependabot.yml) opens the update PRs.
+  audit:
+    name: Dependency audit
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
+      - name: cargo audit
+        run: |
+          cargo install cargo-audit --locked --quiet
+          cargo audit
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - name: npm audit (what ships in the app)
+        working-directory: apps/desktop
+        run: npm audit --omit=dev --audit-level=high
+
+  # Secrets must never reach the repository (ISO 27001 A.8.24 / A.5.17). Gitleaks is downloaded
+  # from its official release and checked against the published SHA256 before it runs.
+  secrets:
+    name: Secret scan
+    runs-on: ubuntu-22.04
+    env:
+      GITLEAKS: 8.30.1
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: gitleaks
+        run: |
+          base="https://github.com/gitleaks/gitleaks/releases/download/v$GITLEAKS"
+          file="gitleaks_${GITLEAKS}_linux_x64.tar.gz"
+          cd "$RUNNER_TEMP"
+          curl -fsSLO "$base/$file"
+          curl -fsSLO "$base/gitleaks_${GITLEAKS}_checksums.txt"
+          grep " $file\$" "gitleaks_${GITLEAKS}_checksums.txt" | sha256sum -c -
+          tar xzf "$file" gitleaks
+          cd "$GITHUB_WORKSPACE"
+          "$RUNNER_TEMP/gitleaks" git --redact --no-banner .
