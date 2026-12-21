@@ -1,0 +1,234 @@
+name: Release
+
+# Automatic tag: publishing a version is just bumping it on main (Cargo.toml, tauri.conf.json and package.json, plus
+# its CHANGELOG.md entry): this workflow creates and pushes the tag `vX.Y.Z` itself, builds the three
+# systems into a draft release with the changelog as notes, and publishes it once every installer is
+# up. So no tag has to be pushed by hand (cloud sessions can't push tags). Pushing a tag by hand, or
+# running it from the Actions tab, still works; a version that is already published is skipped.
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+    paths:
+      - Cargo.toml
+      - apps/desktop/src-tauri/tauri.conf.json
+      - apps/desktop/package.json
+      - .github/workflows/release.yml
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    name: Tag and draft release
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      skip: ${{ steps.version.outputs.skip }}
+      release_id: ${{ steps.release.outputs.id }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Version
+        id: version
+        run: |
+          V="$(jq -r .version apps/desktop/src-tauri/tauri.conf.json)"
+          C="$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -n1)"
+          P="$(jq -r .version apps/desktop/package.json)"
+          if [ "$V" != "$C" ] || [ "$V" != "$P" ]; then
+            echo "::error::The versions differ: tauri.conf.json $V, Cargo.toml $C, package.json $P"
+            exit 1
+          fi
+          if ! grep -q "^## \[$V\]" CHANGELOG.md; then
+            echo "::error::CHANGELOG.md has no entry for $V"
+            exit 1
+          fi
+          case "$GITHUB_REF" in
+            refs/tags/v*) [ "${GITHUB_REF#refs/tags/v}" = "$V" ] || { echo "::error::Tag $GITHUB_REF_NAME but the app says $V"; exit 1; } ;;
+          esac
+          echo "version=$V" >> "$GITHUB_OUTPUT"
+          # Published already (a push to main that doesn't change the version): nothing to do.
+          published="$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=50" \
+            --jq "[.[] | select(.tag_name == \"v$V\" and .draft == false)] | length")"
+          if [ "$published" != "0" ]; then
+            echo "v$V is already released."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Push the tag
+        if: steps.version.outputs.skip != 'true'
+        run: |
+          V="${{ steps.version.outputs.version }}"
+          if git rev-parse -q --verify "refs/tags/v$V" >/dev/null; then
+            echo "Tag v$V already exists at $(git rev-list -n1 "v$V")."
+          else
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git tag -a "v$V" -m "Spaces $V" "$GITHUB_SHA"
+            git push origin "refs/tags/v$V"
+            echo "Pushed tag v$V at $GITHUB_SHA."
+          fi
+      - name: Draft release with the changelog
+        id: release
+        if: steps.version.outputs.skip != 'true'
+        run: |
+          V="${{ steps.version.outputs.version }}"
+          {
+            awk -v v="$V" '
+              index($0, "## [" v "]") == 1 { on = 1; next }
+              on && /^## \[/ { exit }
+              on { print }
+            ' CHANGELOG.md | sed -e '/./,$!d'
+            printf '\n---\n\nInstall from a terminal:\n\n'
+            printf -- '- macOS / Linux: `curl -fsSL https://raw.githubusercontent.com/%s/main/install.sh | sh`\n' "$GITHUB_REPOSITORY"
+            printf -- '- Windows (PowerShell): `irm https://raw.githubusercontent.com/%s/main/install.ps1 | iex`\n\n' "$GITHUB_REPOSITORY"
+            printf 'Or download the installer for your system below. Already installed? Run `spaces update`.\n'
+          } > "$RUNNER_TEMP/notes.md"
+          cat "$RUNNER_TEMP/notes.md"
+          ID="$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=50" \
+            --jq "[.[] | select(.tag_name == \"v$V\")][0].id // empty")"
+          if [ -n "$ID" ]; then
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/releases/$ID" -F "body=@$RUNNER_TEMP/notes.md" > /dev/null
+          else
+            ID="$(gh api -X POST "repos/$GITHUB_REPOSITORY/releases" \
+              -f tag_name="v$V" -f name="Spaces v$V" -F draft=true \
+              -F "body=@$RUNNER_TEMP/notes.md" --jq .id)"
+          fi
+          echo "id=$ID" >> "$GITHUB_OUTPUT"
+
+  desktop:
+    name: Desktop (${{ matrix.name }})
+    needs: prepare
+    if: needs.prepare.outputs.skip != 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: macos-universal
+            os: macos-latest
+            args: --target universal-apple-darwin --bundles app,dmg
+          - name: linux-x64
+            os: ubuntu-22.04
+            args: --bundles appimage,deb,rpm
+          - name: windows-x64
+            os: windows-latest
+            args: --bundles nsis,msi
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: v${{ needs.prepare.outputs.version }}
+      - name: Linux dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf build-essential
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/desktop/package-lock.json
+      - run: npm ci
+        working-directory: apps/desktop
+      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
+        with:
+          targets: ${{ runner.os == 'macOS' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+      - name: macOS signing identity
+        if: runner.os == 'macOS'
+        env:
+          MACOS_CERTIFICATE: ${{ secrets.MACOS_CERTIFICATE }}
+          MACOS_CERTIFICATE_PASSWORD: ${{ secrets.MACOS_CERTIFICATE_PASSWORD }}
+        run: |
+          # A signed bundle lets macOS remember what the user allowed.
+          # With the project's certificate the signature stays the same across versions, so the
+          # permission also survives updates; without it (forks) the app is signed ad hoc.
+          if [ -n "$MACOS_CERTIFICATE" ]; then
+            KC="$RUNNER_TEMP/build.keychain-db"
+            KP="$(openssl rand -hex 16)"
+            printf '%s' "$MACOS_CERTIFICATE" | base64 --decode > "$RUNNER_TEMP/cert.p12"
+            security create-keychain -p "$KP" "$KC"
+            security set-keychain-settings -lut 7200 "$KC"
+            security unlock-keychain -p "$KP" "$KC"
+            security import "$RUNNER_TEMP/cert.p12" -k "$KC" -P "$MACOS_CERTIFICATE_PASSWORD" -T /usr/bin/codesign
+            security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$KP" "$KC" > /dev/null
+            security list-keychains -d user -s "$KC" $(security list-keychains -d user | tr -d '"')
+            rm -f "$RUNNER_TEMP/cert.p12"
+            echo "APPLE_SIGNING_IDENTITY=Spaces Code Signing" >> "$GITHUB_ENV"
+          else
+            echo "APPLE_SIGNING_IDENTITY=-" >> "$GITHUB_ENV"
+          fi
+      - name: Build and upload to the draft release
+        uses: tauri-apps/tauri-action@1deb371b0cd8bd54025b384f1cd735e725c4060f # v1.0.0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          projectPath: apps/desktop
+          releaseId: ${{ needs.prepare.outputs.release_id }}
+          args: ${{ matrix.args }}
+      # The part of Spaces that runs inside each sandbox, without the GUI libraries (the AppImage's
+      # bundled libraries aren't visible inside bubblewrap). install.sh puts it next to the AppImage.
+      - name: spaces-bridge for Linux
+        if: runner.os == 'Linux'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cargo build --release -p spaces-core --bin spaces-bridge
+          cp target/release/spaces-bridge "$RUNNER_TEMP/spaces-bridge-linux-x86_64"
+          curl -fsS -X POST -H "Authorization: Bearer $GH_TOKEN" -H "Content-Type: application/octet-stream" \
+            --data-binary @"$RUNNER_TEMP/spaces-bridge-linux-x86_64" \
+            "https://uploads.github.com/repos/$GITHUB_REPOSITORY/releases/${{ needs.prepare.outputs.release_id }}/assets?name=spaces-bridge-linux-x86_64" > /dev/null
+      - name: Check the macOS signature
+        if: runner.os == 'macOS'
+        run: |
+          APP="$(ls -d target/universal-apple-darwin/release/bundle/macos/*.app | head -n1)"
+          codesign --verify --deep --strict --verbose=2 "$APP"
+          codesign -d -r- "$APP"
+
+  publish:
+    name: Publish
+    needs: [prepare, desktop]
+    if: needs.prepare.outputs.skip != 'true'
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      # The installers check every download against this file before installing it (integrity of
+      # what they run: SOC 2 CC6.8 · ISO 27001 A.8.7, A.8.24).
+      - name: SHA256SUMS.txt
+        run: |
+          ID="${{ needs.prepare.outputs.release_id }}"
+          mkdir -p "$RUNNER_TEMP/assets" && cd "$RUNNER_TEMP/assets"
+          gh api "repos/$GITHUB_REPOSITORY/releases/$ID/assets?per_page=100" \
+            --jq '.[] | "\(.id)\t\(.name)"' > list.tsv
+          : > SHA256SUMS.txt
+          while IFS="$(printf '\t')" read -r aid name; do
+            if [ "$name" = "SHA256SUMS.txt" ]; then
+              gh api -X DELETE "repos/$GITHUB_REPOSITORY/releases/assets/$aid"
+              continue
+            fi
+            gh api -H "Accept: application/octet-stream" "repos/$GITHUB_REPOSITORY/releases/assets/$aid" > "$name"
+            sha256sum "$name" >> SHA256SUMS.txt
+            rm -f "$name"
+          done < list.tsv
+          [ -s SHA256SUMS.txt ] || { echo "::error::The release has no assets"; exit 1; }
+          cat SHA256SUMS.txt
+          curl -fsS -X POST -H "Authorization: Bearer $GH_TOKEN" -H "Content-Type: text/plain" \
+            --data-binary @SHA256SUMS.txt \
+            "https://uploads.github.com/repos/$GITHUB_REPOSITORY/releases/$ID/assets?name=SHA256SUMS.txt" > /dev/null
+      # Only now does "latest" point to the new version, so the installers (and the in-app update)
+      # never see a release without its downloads.
+      - name: Publish the release
+        run: |
+          gh api -X PATCH "repos/$GITHUB_REPOSITORY/releases/${{ needs.prepare.outputs.release_id }}" \
+            -F draft=false -f make_latest=true --jq '.html_url'

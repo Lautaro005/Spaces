@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Docs — Spaces</title>
+  <meta name="title-es" content="Docs — Spaces">
+  <meta name="title-en" content="Docs — Spaces">
+  <meta name="description" content="Cómo instalar y usar Spaces: space.json, tipos, modelos, aislamiento, MCP y acceso por URL.">
+  <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+<nav class="nav"><div class="wrap">
+  <a class="brand" href="./"><img src="assets/logo.svg" alt="">Spaces</a>
+  <div class="nav-links"><a href="./#features"><span data-l="es">Qué hace</span><span data-l="en">Features</span></a><a href="docs.html">Docs</a><a href="changelog.html"><span data-l="es">Novedades</span><span data-l="en">Changelog</span></a><a href="https://github.com/Lautaro005/Spaces">GitHub</a></div>
+  <div class="nav-right"><div class="lang"><button data-set-lang="es">ES</button><button data-set-lang="en">EN</button></div><a class="btn primary sm" href="./#install"><span data-l="es">Instalar</span><span data-l="en">Install</span></a></div>
+</div></nav>
+
+<div class="wrap docs">
+  <aside class="toc"><a href="#install"><span data-l="es">Instalar</span><span data-l="en">Install</span></a><a href="#start"><span data-l="es">Primer space</span><span data-l="en">First space</span></a><a href="#manifest"><span data-l="es">space.json</span><span data-l="en">space.json</span></a><a href="#types"><span data-l="es">Tipos</span><span data-l="en">Kinds</span></a><a href="#models"><span data-l="es">Modelos</span><span data-l="en">Models</span></a><a href="#isolation"><span data-l="es">Aislamiento y permisos</span><span data-l="en">Isolation and permissions</span></a><a href="#mcp"><span data-l="es">MCP</span><span data-l="en">MCP</span></a><a href="#url"><span data-l="es">Acceso por URL</span><span data-l="en">Access by URL</span></a><a href="#cli"><span data-l="es">Comando y puertos</span><span data-l="en">Command and ports</span></a></aside>
+  <article class="prose"><header class="page-head" style="padding-bottom:0"><h1>Docs</h1></header><section data-l="es"><h2 id="install">Instalar</h2>
+<pre><code>curl -fsSL https://raw.githubusercontent.com/Lautaro005/Spaces/main/install.sh | sh</code></pre>
+<p>En Windows (PowerShell):</p>
+<pre><code>irm https://raw.githubusercontent.com/Lautaro005/Spaces/main/install.ps1 | iex</code></pre>
+<p>Instala la app (en macOS en <code>/Applications</code>, en Linux en <code>~/.local/opt/spaces</code> con entrada en el menú, en Windows para tu usuario) y el comando <code>spaces</code>. Cada descarga se compara con el <code>SHA256SUMS.txt</code> del release antes de instalar. Opciones (macOS/Linux, después de <code>sh -s --</code>): <code>--user</code>, <code>--build</code> (compilar desde el código), <code>--uninstall</code>.</p>
+<p>Lo que usa cada tipo de space: <b>bubblewrap</b> en Linux (<code>sudo apt install bubblewrap</code>) para aislarlos, <a href="https://docs.astral.sh/uv/">uv</a> para Python (Gradio, Streamlit, tool), Node.js para Node y Docker para Docker. Ajustes muestra qué falta.</p></section><section data-l="en"><h2 id="install-en">Install</h2>
+<pre><code>curl -fsSL https://raw.githubusercontent.com/Lautaro005/Spaces/main/install.sh | sh</code></pre>
+<p>On Windows (PowerShell):</p>
+<pre><code>irm https://raw.githubusercontent.com/Lautaro005/Spaces/main/install.ps1 | iex</code></pre>
+<p>Installs the app (on macOS in <code>/Applications</code>, on Linux in <code>~/.local/opt/spaces</code> with a menu entry, on Windows for your user) and the <code>spaces</code> command. Every download is checked against the release's <code>SHA256SUMS.txt</code> before installing. Options (macOS/Linux, after <code>sh -s --</code>): <code>--user</code>, <code>--build</code> (compile from source), <code>--uninstall</code>.</p>
+<p>What each kind of space uses: <b>bubblewrap</b> on Linux (<code>sudo apt install bubblewrap</code>) to isolate them, <a href="https://docs.astral.sh/uv/">uv</a> for Python (Gradio, Streamlit, tool), Node.js for Node and Docker for Docker. Settings shows what's missing.</p></section><section data-l="es"><h2 id="start">Primer space</h2>
+<p>La primera vez, Spaces te pide una carpeta (por ejemplo <code>~/Spaces</code>): cada space va a ser una subcarpeta. Se puede cambiar en Ajustes.</p>
+<p>Tocá <b>Nuevo space</b>, elegí un nombre y un tipo, y <b>Ejecutar</b>. La página del space muestra la app andando, su <b>Registro</b>, sus <b>Archivos</b> (para verlos y editarlos), su <code>space.json</code>, sus <b>Herramientas</b> (si declara) y sus <b>Permisos</b>.</p>
+<p>O pedíselo a tu IA (ver <a href="#mcp">MCP</a>).</p></section><section data-l="en"><h2 id="start-en">First space</h2>
+<p>The first time, Spaces asks for a folder (for example <code>~/Spaces</code>): each space will be a subfolder. You can change it in Settings.</p>
+<p>Click <b>New space</b>, pick a name and a kind, then <b>Run</b>. The space's page shows the running app, its <b>Log</b>, its <b>Files</b> (to see and edit them), its <code>space.json</code>, its <b>Tools</b> (if it declares any) and its <b>Permissions</b>.</p>
+<p>Or ask your AI (see <a href="#mcp-en">MCP</a>).</p></section><section data-l="es"><h2 id="manifest">space.json</h2>
+<pre><code>{
+  "schema": 1,
+  "name": "Receta a lista",
+  "slug": "receta-a-lista",
+  "description": "Convierte una receta en una lista de compras",
+  "type": "gradio",
+  "version": "0.1.0",
+  "run": { "command": [], "setup": [], "port": 48120, "env": {} },
+  "models": ["ollama:*", "llamacpp:*"],
+  "permissions": { "network": false },
+  "tools": [],
+  "icon": "sliders-horizontal"
+}</code></pre>
+<ul>
+<li><code>run.command</code> y <code>run.setup</code> vacíos usan los del tipo. <code>{port}</code> se reemplaza por el puerto. <code>run.port</code> está entre 48100 y 48999.</li>
+<li><code>models</code>: los modelos que el space puede usar. <code>ollama:*</code>, <code>llamacpp:*</code> o <code>*</code> (= cualquier local). Claude Code, Codex, Gemini y OpenCue se nombran uno por uno (<code>claude:sonnet</code>).</li>
+<li><code>permissions.network</code> es un <i>pedido</i>: vale cuando lo aprobás en la app.</li>
+<li><code>tools</code>: funciones para el MCP (<code>name</code>, <code>description</code>, <code>input_schema</code>).</li>
+<li><code>icon</code>: un nombre de <a href="https://phosphoricons.com">Phosphor</a>.</li>
+</ul></section><section data-l="en"><h2 id="manifest-en">space.json</h2>
+<pre><code>{
+  "schema": 1,
+  "name": "Recipe to list",
+  "slug": "recipe-to-list",
+  "description": "Turns a recipe into a shopping list",
+  "type": "gradio",
+  "version": "0.1.0",
+  "run": { "command": [], "setup": [], "port": 48120, "env": {} },
+  "models": ["ollama:*", "llamacpp:*"],
+  "permissions": { "network": false },
+  "tools": [],
+  "icon": "sliders-horizontal"
+}</code></pre>
+<ul>
+<li>An empty <code>run.command</code> and <code>run.setup</code> use the kind's defaults. <code>{port}</code> is replaced with the port. <code>run.port</code> is between 48100 and 48999.</li>
+<li><code>models</code>: the models the space may use. <code>ollama:*</code>, <code>llamacpp:*</code> or <code>*</code> (= any local one). Claude Code, Codex, Gemini and OpenCue are named one by one (<code>claude:sonnet</code>).</li>
+<li><code>permissions.network</code> is a <i>request</i>: it counts once you approve it in the app.</li>
+<li><code>tools</code>: functions for the MCP (<code>name</code>, <code>description</code>, <code>input_schema</code>).</li>
+<li><code>icon</code>: a <a href="https://phosphoricons.com">Phosphor</a> name.</li>
+</ul></section><section data-l="es"><h2 id="types">Tipos</h2>
+<table><tr><th>Tipo</th><th>Prepara</th><th>Corre</th></tr>
+<tr><td><code>static</code></td><td>—</td><td>Spaces sirve la carpeta (con CSP; <code>/_spaces/v1</code> llega a los modelos)</td></tr>
+<tr><td><code>gradio</code></td><td><code>uv sync</code></td><td><code>uv run python app.py</code></td></tr>
+<tr><td><code>streamlit</code></td><td><code>uv sync</code></td><td><code>streamlit run app.py</code></td></tr>
+<tr><td><code>node</code></td><td><code>npm install --ignore-scripts</code></td><td><code>npm start</code></td></tr>
+<tr><td><code>docker</code></td><td><code>docker build</code></td><td><code>docker run</code> sin privilegios, puerto en 127.0.0.1</td></tr>
+<tr><td><code>tool</code></td><td><code>uv sync</code></td><td><code>tool.py</code> por llamada: una línea JSON <code>{"tool", "args"}</code> por stdin, una línea <code>{"result"}</code> por stdout</td></tr></table>
+<p>La preparación solo se repite si cambian las dependencias o el comando.</p></section><section data-l="en"><h2 id="types-en">Kinds</h2>
+<table><tr><th>Kind</th><th>Prepares</th><th>Runs</th></tr>
+<tr><td><code>static</code></td><td>—</td><td>Spaces serves the folder (with a CSP; <code>/_spaces/v1</code> reaches the models)</td></tr>
+<tr><td><code>gradio</code></td><td><code>uv sync</code></td><td><code>uv run python app.py</code></td></tr>
+<tr><td><code>streamlit</code></td><td><code>uv sync</code></td><td><code>streamlit run app.py</code></td></tr>
+<tr><td><code>node</code></td><td><code>npm install --ignore-scripts</code></td><td><code>npm start</code></td></tr>
+<tr><td><code>docker</code></td><td><code>docker build</code></td><td>unprivileged <code>docker run</code>, port on 127.0.0.1</td></tr>
+<tr><td><code>tool</code></td><td><code>uv sync</code></td><td><code>tool.py</code> per call: one JSON line <code>{"tool", "args"}</code> on stdin, one <code>{"result"}</code> line on stdout</td></tr></table>
+<p>Setup only runs again when the dependencies or the command change.</p></section><section data-l="es"><h2 id="models">Modelos</h2>
+<p>Spaces ofrece los mismos modelos que AI WorkStudio (lee <code>~/.workstudio/settings.json</code>: modelos ocultos y propios) o los encuentra solo: Claude Code, Codex, Gemini CLI, Ollama, llama.cpp (la app de WorkStudio en 9931 o <code>llama-server</code> en 8080) y los agentes de OpenCue.</p>
+<p>Adentro de un space hay una API compatible con OpenAI:</p>
+<pre><code>SPACES_API_URL / OPENAI_BASE_URL   http://127.0.0.1:47992/v1
+SPACES_TOKEN   / OPENAI_API_KEY    un token solo para este space</code></pre>
+<p><code>GET /v1/models</code> lista los permitidos y <code>POST /v1/chat/completions</code> responde (con streaming para Ollama y llama.cpp). Las plantillas de Python traen <code>spaces_api.py</code> con <code>models()</code> y <code>chat()</code>.</p></section><section data-l="en"><h2 id="models-en">Models</h2>
+<p>Spaces offers the same models as AI WorkStudio (it reads <code>~/.workstudio/settings.json</code>: hidden and custom models) or finds them itself: Claude Code, Codex, Gemini CLI, Ollama, llama.cpp (WorkStudio's app on 9931 or <code>llama-server</code> on 8080) and OpenCue agents.</p>
+<p>Inside a space there is an OpenAI-compatible API:</p>
+<pre><code>SPACES_API_URL / OPENAI_BASE_URL   http://127.0.0.1:47992/v1
+SPACES_TOKEN   / OPENAI_API_KEY    a token only for this space</code></pre>
+<p><code>GET /v1/models</code> lists the allowed ones and <code>POST /v1/chat/completions</code> answers (streaming for Ollama and llama.cpp). The Python templates include <code>spaces_api.py</code> with <code>models()</code> and <code>chat()</code>.</p></section><section data-l="es"><h2 id="isolation">Aislamiento y permisos</h2>
+<ul>
+<li><b>macOS:</b> <code>sandbox-exec</code>: escribe solo en su carpeta, no lee tu carpeta personal, red solo a sí mismo.</li>
+<li><b>Linux:</b> <code>bubblewrap</code>: su propio espacio de red, sistema de solo lectura, su carpeta, entorno limpio.</li>
+<li><b>Windows:</b> un AppContainer con acceso solo a su carpeta y a los runtimes.</li>
+<li><b>Docker</b> (Ajustes → Aislamiento): los spaces de Python y Node corren en contenedores.</li>
+</ul>
+<p>Internet, correr Docker y borrar un space necesitan tu OK. Una IA puede <i>pedirlos</i> (<code>request_permission</code>, <code>delete_space</code>) y la app te muestra el pedido.</p></section><section data-l="en"><h2 id="isolation-en">Isolation and permissions</h2>
+<ul>
+<li><b>macOS:</b> <code>sandbox-exec</code>: writes only in its folder, can't read your home folder, network only to itself.</li>
+<li><b>Linux:</b> <code>bubblewrap</code>: its own network namespace, a read-only system, its folder, a clean environment.</li>
+<li><b>Windows:</b> an AppContainer with access only to its folder and the runtimes.</li>
+<li><b>Docker</b> (Settings → Isolation): Python and Node spaces run in containers.</li>
+</ul>
+<p>Internet, running Docker and deleting a space need your OK. An AI can <i>ask</i> for them (<code>request_permission</code>, <code>delete_space</code>) and the app shows you the request.</p></section><section data-l="es"><h2 id="mcp">MCP</h2>
+<pre><code>{ "mcpServers": { "spaces": { "command": "spaces", "args": ["mcp"] } } }</code></pre>
+<p>Herramientas: <code>list_templates</code>, <code>list_spaces</code>, <code>get_space</code>, <code>create_space</code>, <code>list_files</code>, <code>read_file</code>, <code>write_file</code>, <code>edit_file</code>, <code>delete_file</code>, <code>update_manifest</code>, <code>run_space</code>, <code>stop_space</code>, <code>space_status</code>, <code>space_logs</code>, <code>call_space</code> (pedido HTTP al space), <code>call_tool</code>, <code>check_space</code> (abre la página como un usuario y reporta errores), <code>list_models</code>, <code>request_permission</code>, <code>delete_space</code>, y cada herramienta de un space como <code>&lt;space&gt;__&lt;tool&gt;</code>.</p>
+<p>AI WorkStudio ya lo incluye en su MCP conjunto como <code>spaces__…</code>.</p></section><section data-l="en"><h2 id="mcp-en">MCP</h2>
+<pre><code>{ "mcpServers": { "spaces": { "command": "spaces", "args": ["mcp"] } } }</code></pre>
+<p>Tools: <code>list_templates</code>, <code>list_spaces</code>, <code>get_space</code>, <code>create_space</code>, <code>list_files</code>, <code>read_file</code>, <code>write_file</code>, <code>edit_file</code>, <code>delete_file</code>, <code>update_manifest</code>, <code>run_space</code>, <code>stop_space</code>, <code>space_status</code>, <code>space_logs</code>, <code>call_space</code> (an HTTP request to the space), <code>call_tool</code>, <code>check_space</code> (opens the page like a user and reports errors), <code>list_models</code>, <code>request_permission</code>, <code>delete_space</code>, and each space's tool as <code>&lt;space&gt;__&lt;tool&gt;</code>.</p>
+<p>AI WorkStudio already includes it in its shared MCP as <code>spaces__…</code>.</p></section><section data-l="es"><h2 id="url">Acceso por URL</h2>
+<p>Ajustes → Usar con otra IA → Por URL publica el MCP (puerto 47991) con un túnel y un token secreto en la URL, para agentes en la nube (Claude.ai, ChatGPT…). Servicios: Tailscale Funnel (puerto 10000 por defecto, así convive con brain en 443 y WorkStudio en 8443), ngrok, Cloudflare rápido o con nombre. Es de solo lectura por defecto; «Probar la URL» verifica que responda y «Nueva URL» corta la anterior.</p></section><section data-l="en"><h2 id="url-en">Access by URL</h2>
+<p>Settings → Use with another AI → By URL publishes the MCP (port 47991) through a tunnel with a secret token in the URL, for cloud agents (Claude.ai, ChatGPT…). Services: Tailscale Funnel (port 10000 by default, so it coexists with brain on 443 and WorkStudio on 8443), ngrok, quick or named Cloudflare. It is read-only by default; "Test the URL" checks it answers and "New URL" cuts the old one.</p></section><section data-l="es"><h2 id="cli">Comando y puertos</h2>
+<pre><code>spaces              la app (igual que spaces start)
+spaces serve        solo el servidor (http://127.0.0.1:47990)
+spaces mcp          MCP por stdio
+spaces update       instala el último release
+spaces uninstall    saca la app (tus spaces quedan)
+spaces --version</code></pre>
+<table><tr><th>Puerto</th><th></th></tr><tr><td>47990</td><td>la app y su API (<code>GET /api/status</code>); si está ocupado, el real va a <code>~/.spaces/port</code></td></tr><tr><td>47991</td><td>MCP por URL</td></tr><tr><td>47992</td><td>API de modelos para los spaces</td></tr><tr><td>48100–48999</td><td>los spaces</td></tr></table></section><section data-l="en"><h2 id="cli-en">Command and ports</h2>
+<pre><code>spaces              the app (same as spaces start)
+spaces serve        only the server (http://127.0.0.1:47990)
+spaces mcp          MCP over stdio
+spaces update       install the latest release
+spaces uninstall    remove the app (your spaces stay)
+spaces --version</code></pre>
+<table><tr><th>Port</th><th></th></tr><tr><td>47990</td><td>the app and its API (<code>GET /api/status</code>); if busy, the real one goes to <code>~/.spaces/port</code></td></tr><tr><td>47991</td><td>MCP by URL</td></tr><tr><td>47992</td><td>models API for the spaces</td></tr><tr><td>48100–48999</td><td>the spaces</td></tr></table></section></article>
+</div>
+<footer><div class="wrap foot">
+  <a class="brand" href="./"><img src="assets/logo.svg" alt="">Spaces</a>
+  <span><span data-l="es">Parte de la familia AI WorkStudio · Apache-2.0 con Commons Clause</span><span data-l="en">Part of the AI WorkStudio family · Apache-2.0 with Commons Clause</span></span>
+  <div class="links"><a href="docs.html">Docs</a><a href="changelog.html"><span data-l="es">Novedades</span><span data-l="en">Changelog</span></a><a href="privacy.html"><span data-l="es">Privacidad</span><span data-l="en">Privacy</span></a><a href="llms.txt">llms.txt</a><a href="https://github.com/Lautaro005/Spaces">GitHub</a></div>
+</div></footer>
+<script src="assets/site.js"></script>
+
+</body>
+</html>

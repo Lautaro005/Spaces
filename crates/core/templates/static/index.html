@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{name}}</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main>
+    <h1>{{name}}</h1>
+    <p class="lead">{{description}}</p>
+    <form id="ask">
+      <select id="model"></select>
+      <textarea id="prompt" rows="3" placeholder="Escribí algo…"></textarea>
+      <button type="submit">Preguntar</button>
+    </form>
+    <pre id="out"></pre>
+  </main>
+  <script src="app.js"></script>
+</body>
+</html>

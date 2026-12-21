@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Privacidad — Spaces</title>
+  <meta name="title-es" content="Privacidad — Spaces">
+  <meta name="title-en" content="Privacy — Spaces">
+  <meta name="description" content="Qué datos usa Spaces: todo queda en tu compu.">
+  <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+<nav class="nav"><div class="wrap">
+  <a class="brand" href="./"><img src="assets/logo.svg" alt="">Spaces</a>
+  <div class="nav-links"><a href="./#features"><span data-l="es">Qué hace</span><span data-l="en">Features</span></a><a href="docs.html">Docs</a><a href="changelog.html"><span data-l="es">Novedades</span><span data-l="en">Changelog</span></a><a href="https://github.com/Lautaro005/Spaces">GitHub</a></div>
+  <div class="nav-right"><div class="lang"><button data-set-lang="es">ES</button><button data-set-lang="en">EN</button></div><a class="btn primary sm" href="./#install"><span data-l="es">Instalar</span><span data-l="en">Install</span></a></div>
+</div></nav>
+
+<div class="wrap narrow">
+<header class="page-head"><h1><span data-l="es">Privacidad</span><span data-l="en">Privacy</span></h1></header>
+<article class="prose">
+<div data-l="es">
+<p><b>Spaces no tiene servidores ni cuentas, y no manda datos a nadie.</b> Todo lo que hace pasa en tu compu.</p>
+<ul>
+<li><b>Tus spaces</b> viven en la carpeta que elegiste. Los ajustes, permisos y registros, en <code>~/.spaces</code>.</li>
+<li><b>Modelos:</b> cuando un space usa un modelo, Spaces lo llama como lo harías vos: Ollama o llama.cpp en tu compu, o las CLIs que instalaste (Claude Code, Codex, Gemini), que hablan con sus proveedores con tu cuenta.</li>
+<li><b>Internet:</b> Spaces solo sale a internet para preparar un space (bajar sus dependencias con uv, npm o Docker), para lo que un space con permiso de internet haga, y si prendés el acceso por URL (el túnel que elijas).</li>
+<li><b>Actualizar</b> (<code>spaces update</code>) pide el último release a GitHub.</li>
+<li>Este sitio es estático (GitHub Pages) y consulta la API pública de GitHub para mostrar la última versión. No usa cookies ni analítica; guarda el idioma elegido en tu navegador.</li>
+</ul>
+</div>
+<div data-l="en">
+<p><b>Spaces has no servers and no accounts, and sends data to no one.</b> Everything it does happens on your computer.</p>
+<ul>
+<li><b>Your spaces</b> live in the folder you chose. Settings, permissions and logs are in <code>~/.spaces</code>.</li>
+<li><b>Models:</b> when a space uses a model, Spaces calls it the way you would: Ollama or llama.cpp on your computer, or the CLIs you installed (Claude Code, Codex, Gemini), which talk to their providers with your account.</li>
+<li><b>Internet:</b> Spaces only goes online to prepare a space (download its dependencies with uv, npm or Docker), for what a space with internet permission does, and if you turn on access by URL (the tunnel you choose).</li>
+<li><b>Updating</b> (<code>spaces update</code>) asks GitHub for the latest release.</li>
+<li>This site is static (GitHub Pages) and calls GitHub's public API to show the latest version. No cookies, no analytics; it stores the language you chose in your browser.</li>
+</ul>
+</div>
+</article></div>
+<footer><div class="wrap foot">
+  <a class="brand" href="./"><img src="assets/logo.svg" alt="">Spaces</a>
+  <span><span data-l="es">Parte de la familia AI WorkStudio · Apache-2.0 con Commons Clause</span><span data-l="en">Part of the AI WorkStudio family · Apache-2.0 with Commons Clause</span></span>
+  <div class="links"><a href="docs.html">Docs</a><a href="changelog.html"><span data-l="es">Novedades</span><span data-l="en">Changelog</span></a><a href="privacy.html"><span data-l="es">Privacidad</span><span data-l="en">Privacy</span></a><a href="llms.txt">llms.txt</a><a href="https://github.com/Lautaro005/Spaces">GitHub</a></div>
+</div></footer>
+<script src="assets/site.js"></script>
+
+</body>
+</html>
