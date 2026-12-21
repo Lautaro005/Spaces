@@ -1,0 +1,42 @@
+[package]
+name = "spaces-core"
+description = "Spaces core: local mini apps made by AI — spaces folder, runners, sandbox, models API, MCP and the local HTTP server"
+version.workspace = true
+edition.workspace = true
+license-file.workspace = true
+authors.workspace = true
+repository.workspace = true
+
+[dependencies]
+axum = { version = "0.8", default-features = false, features = ["http1", "json", "query", "tokio"] }
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "fs", "process", "io-util", "io-std", "sync", "time", "signal"] }
+futures = "0.3"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+reqwest = { version = "0.13", default-features = false, features = ["rustls", "json", "stream", "http2"] }
+rust-embed = { version = "8", features = ["include-exclude"] }
+mime_guess = "2"
+walkdir = "2"
+dirs = "7"
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
+sha2 = "0.11"
+anyhow = "1"
+bytes = "1"
+flate2 = "1"
+tar = "0.4"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = [
+  "Win32_Foundation",
+  "Win32_Security",
+  "Win32_Security_Isolation",
+  "Win32_Security_Authorization",
+  "Win32_System_Threading",
+  "Win32_System_JobObjects",
+  "Win32_System_Memory",
+  "Win32_System_Pipes",
+  "Win32_NetworkManagement_WindowsFirewall",
+] }
+
+[dev-dependencies]
+tempfile = "3"

@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{name}}</title>
+  <style>
+    body { font: 16px/1.5 system-ui, sans-serif; max-width: 640px; margin: 48px auto; padding: 0 20px; background: #faf8f4; color: #1c1917; }
+    form { display: grid; gap: 10px; } select, textarea, button { font: inherit; padding: 10px; border-radius: 10px; border: 1px solid #ece6dc; }
+    button { background: #c2410c; color: #fff; border: 0; } pre { white-space: pre-wrap; }
+  </style>
+</head>
+<body>
+  <h1>{{name}}</h1>
+  <p>{{description}}</p>
+  <form id="f"><select id="m"></select><textarea id="p" rows="3"></textarea><button>Preguntar</button></form>
+  <pre id="o"></pre>
+  <script type="module">
+    const m = document.getElementById("m"), o = document.getElementById("o");
+    for (const id of await (await fetch("/api/models")).json()) m.add(new Option(id, id));
+    document.getElementById("f").onsubmit = async (e) => {
+      e.preventDefault(); o.textContent = "…";
+      const r = await fetch("/api/ask", { method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ model: m.value, prompt: document.getElementById("p").value }) });
+      o.textContent = (await r.json()).answer;
+    };
+  </script>
+</body>
+</html>
