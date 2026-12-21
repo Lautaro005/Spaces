@@ -3503,6 +3503,7 @@ dependencies = [
  "dirs",
  "flate2",
  "futures",
+ "libc",
  "mime_guess",
  "reqwest",
  "rust-embed",

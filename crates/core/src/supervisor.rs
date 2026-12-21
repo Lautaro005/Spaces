@@ -267,26 +267,37 @@ impl Proc {
                 #[cfg(unix)]
                 if let Some(pid) = c.id() {
                     // The whole group: the sandbox and everything the space started.
-                    let _ = util::tokio_command("kill")
-                        .args(["-TERM", &format!("-{pid}")])
-                        .status()
-                        .await;
+                    signal_group(pid, libc::SIGTERM);
                     if tokio::time::timeout(Duration::from_secs(4), c.wait())
                         .await
                         .is_ok()
                     {
                         return;
                     }
-                    let _ = util::tokio_command("kill")
-                        .args(["-KILL", &format!("-{pid}")])
-                        .status()
-                        .await;
+                    signal_group(pid, libc::SIGKILL);
                 }
                 let _ = c.kill().await;
             }
             #[cfg(windows)]
             Proc::Ac(c) => c.kill(),
         }
+    }
+}
+
+/// Signals the process group that `pid` leads (every child is spawned with `process_group(0)`).
+/// Called directly, not through the `kill` command: older procps versions (Ubuntu 22.04) parse
+/// `kill -TERM -<pid>` differently, and a wrong target here could reach Spaces itself.
+#[cfg(unix)]
+fn signal_group(pid: u32, sig: libc::c_int) {
+    let Ok(pid) = libc::pid_t::try_from(pid) else {
+        return;
+    };
+    if pid <= 1 {
+        return;
+    }
+    // SAFETY: plain syscall; a negative pid names the group whose id is `pid`, never others.
+    unsafe {
+        libc::kill(-pid, sig);
     }
 }
 
