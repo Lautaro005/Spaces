@@ -27,7 +27,7 @@ crates/core/            spaces-core: todo lo que no es ventana
   src/statics.rs        servidor de los spaces estáticos (CSP, sin red salvo permiso, /_spaces → API de modelos)
   src/mcp.rs            herramientas MCP + `spaces mcp` (stdio que reenvía a POST /api/mcp, arranca `spaces serve`)
   src/checker.rs        check_space: ventana oculta con script que escribe el informe en el título; o chequeo HTTP
-  src/remote.rs         MCP por URL (47991) con túnel: Tailscale Funnel (/spaces, puertos 10000/8443/443), ngrok, Cloudflare
+  src/remote.rs         MCP por URL (47991) con túnel: Tailscale Funnel (puerto 443, sin puerto en la URL), ngrok, Cloudflare
   src/approvals.rs      permisos aprobados y pedidos pendientes (~/.spaces/approvals.json)
   src/settings.rs       ~/.spaces/settings.json
 apps/desktop/           la app: React + Vite (src/) y Tauri 2 (src-tauri/, binario `spaces`)
@@ -43,7 +43,11 @@ install.sh, install.ps1 instaladores de una línea
 - `spaces serve` (solo servidor, lo usa WorkStudio), `spaces start` (la app), `spaces mcp`, `spaces update`,
   `spaces uninstall`, `spaces --version` → `spaces X.Y.Z`. Datos en `~/.spaces` (`SPACES_HOME` en tests).
 - WorkStudio tiene a Spaces en su catálogo y en su MCP conjunto como `spaces__<tool>`.
-- MCP por URL: puerto 47991; Funnel por defecto en 10000 con `--set-path=/spaces` (brain usa 443, WorkStudio 8443).
+- MCP por URL: puerto 47991; Funnel en el 443 (la URL sin puerto: con 8443/10000 las IAs de la nube daban «not found»).
+  Hay una sola URL así por compu: brain, Spaces y WorkStudio se la turnan con `~/.workstudio-family/funnel.json`
+  (`{"owner", "at"}`): la app que la toma escribe la marca y las otras, al verla más nueva que la suya, apagan su acceso
+  por URL (`displaced_by`). Sin `takeover` nunca se toma la de otra app (`fatal` = `funnel_taken:<app>`). Mismo
+  código en brain (`remote.py`) y WorkStudio (`remote.rs`): mantener los nombres, el archivo y los puertos iguales.
 
 ## Gotchas
 

@@ -481,8 +481,13 @@ async fn remote_install() -> R {
 }
 
 async fn remote_retry() -> R {
-    remote::start().await?;
+    remote::start(false).await?;
     Ok(Json(remote::public().await))
+}
+
+async fn workstudio_open() -> R {
+    remote::open_workstudio()?;
+    ok()
 }
 
 async fn quit() -> R {
@@ -521,6 +526,7 @@ pub fn router(port: u16) -> Router {
         .route("/api/remote/test", post(remote_test))
         .route("/api/remote/install", post(remote_install))
         .route("/api/remote/retry", post(remote_retry))
+        .route("/api/workstudio/open", post(workstudio_open))
         .route("/api/quit", post(quit))
         .layer(axum::extract::DefaultBodyLimit::max(
             crate::store::MAX_FILE + 1024,

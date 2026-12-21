@@ -144,8 +144,10 @@ export type Remote = {
   installing: boolean;
   read_only: boolean;
   keep_awake: boolean;
-  funnel_port: number;
-  funnel_ports: number[];
+  /** The app of the family that took the Tailscale URL and so turned this access off. */
+  displaced_by: string;
+  /** AI WorkStudio is installed: its URL carries Spaces and the rest of the family. */
+  workstudio: boolean;
   hostname: string;
   ngrok_domain: string;
   has_ngrok_token: boolean;
