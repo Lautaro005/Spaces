@@ -339,6 +339,17 @@ async fn delete_file(AxPath(slug): AxPath<String>, Query(q): Query<FileQ>) -> R 
     ok()
 }
 
+/// Opens a running space in the system browser.
+async fn open_browser(AxPath(slug): AxPath<String>) -> R {
+    let st = supervisor::get().state(&slug);
+    if st.status != "running" || st.port == 0 {
+        return Err(ApiError(StatusCode::CONFLICT, "el space no está corriendo".into()));
+    }
+    crate::open_url(&format!("http://127.0.0.1:{}/", st.port))
+        .map_err(|e| ApiError(StatusCode::BAD_REQUEST, e.to_string()))?;
+    ok()
+}
+
 async fn open_folder(AxPath(slug): AxPath<String>) -> R {
     let st = store()?;
     let d = st.dir(&slug)?;
@@ -495,6 +506,7 @@ pub fn router(port: u16) -> Router {
         )
         .route("/api/spaces/{slug}/upload", post(upload))
         .route("/api/spaces/{slug}/open-folder", post(open_folder))
+        .route("/api/spaces/{slug}/open", post(open_browser))
         .route("/api/spaces/{slug}/permissions", post(permissions))
         .route("/api/approvals", get(approvals_list))
         .route("/api/approvals/{id}", post(answer))
