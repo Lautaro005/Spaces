@@ -308,6 +308,8 @@ a { color: var(--clay); text-decoration: none; }
 .type span { font-size: 12px; color: var(--ink-3); line-height: 1.35; }
 .foot { display: flex; gap: 8px; justify-content: flex-end; margin-top: 20px; }
 .err-text { color: var(--clay-ink); font-size: 12.5px; }
+.ws-tip { display: flex; gap: 12px; align-items: center; padding: 10px 12px; border-radius: var(--r-md); background: var(--olive-soft); color: var(--olive-ink); font-size: 12.5px; line-height: 1.45; }
+.ws-tip .btn { flex: none; }
 
 /* ---------- onboarding ---------- */
 .welcome { height: 100%; display: grid; place-items: center; padding: 30px; background:

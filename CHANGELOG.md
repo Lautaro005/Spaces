@@ -2,6 +2,22 @@
 
 All notable changes to Spaces. Dates are YYYY-MM-DD.
 
+## [0.1.1] — 2026-12-21
+
+### Fixed
+- **The Tailscale URL works from cloud AIs.** Spaces now publishes on Funnel's port 443, so the URL has no port
+  (`https://<computer>.<tailnet>.ts.net/<token>/mcp`), like brain's. The URLs with `:10000` or `:8443` failed with
+  "not found" in Claude.ai and other cloud agents. The Funnel port setting is gone. URLs pasted with the old `/spaces`
+  path still work.
+
+### New
+- **One Tailscale URL for the family.** Tailscale gives one such URL per computer, so brain, Spaces and AI WorkStudio
+  take turns: if another app has it, Settings says which one and lets you **use it in Spaces** (the other app turns
+  its own URL access off by itself and says so) or keep it there. When another app takes it from Spaces, Spaces turns
+  its URL access off and tells you who took it. The apps agree through `~/.workstudio-family/funnel.json`.
+- **Connect through AI WorkStudio.** When WorkStudio is installed, Settings → Use with another AI recommends its URL,
+  which carries Spaces, brain and the rest of the family at once, with a button to open it.
+
 ## [0.1.0] — 2026-12-21
 
 First version.

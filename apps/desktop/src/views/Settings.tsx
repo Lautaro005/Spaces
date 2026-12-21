@@ -199,6 +199,9 @@ function ModelsSection({ settings, save }: { settings: Settings; save: (p: Parti
   );
 }
 
+/** Display name of an app of the family that can hold the Tailscale URL. */
+const APP_NAMES: Record<string, string> = { brain: "brain", spaces: "Spaces", openblocks: "OpenBlocks", workstudio: "AI WorkStudio" };
+
 const MODES: [Remote["mode"], string][] = [
   ["tailscale", "Tailscale Funnel"],
   ["ngrok", "ngrok"],
@@ -224,9 +227,15 @@ function McpSection() {
     try {
       setR(await put<Remote>("/api/remote", patch));
     } catch (e) {
-      toast((e as Error).message, true);
+      const msg = (e as Error).message;
+      const kept = msg.startsWith("funnel_kept:") ? msg.slice("funnel_kept:".length) : "";
+      toast(kept ? t("{app} no soltó la URL de Tailscale (puede ser una versión vieja). Apagá su acceso por URL a mano y volvé a probar.", { app: APP_NAMES[kept] ?? t("La otra app") }) : msg, true);
+      load();
     }
   };
+  const openWorkStudio = () => post("/api/workstudio/open").catch((e: Error) => toast(e.message, true));
+  const takenBy = r?.fatal.startsWith("funnel_taken:") ? r.fatal.slice("funnel_taken:".length) : "";
+  const takenName = APP_NAMES[takenBy] ?? takenBy;
   const snippet = info ? JSON.stringify({ mcpServers: { spaces: { command: info.command, args: info.args } } }, null, 2) : "";
   const missing: Record<string, string> = {
     no_tailscale: t("Instalá Tailscale e iniciá sesión."),
@@ -255,6 +264,23 @@ function McpSection() {
                 <Switch on={r.enabled} onChange={(v) => conf({ enabled: v })} />
               </div>
               <span>{t("Publica el MCP con un túnel y un token secreto en la URL. Para Claude.ai, ChatGPT y otros en la web.")}</span>
+              {r.workstudio && (
+                <div className="ws-tip">
+                  <span>
+                    <b>{t("Recomendado: conectá con AI WorkStudio.")}</b>{" "}
+                    {t("Su URL trae Spaces, brain y el resto de la familia juntos, así tu IA se conecta una sola vez y no app por app. En WorkStudio: MCP → Usar con otra IA → Acceso por URL.")}
+                  </span>
+                  <button className="btn sm" onClick={openWorkStudio}>
+                    {t("Abrir WorkStudio")}
+                  </button>
+                </div>
+              )}
+              {!r.enabled && r.displaced_by && (
+                <span className="err-text">
+                  {t("{app} tomó la URL de Tailscale, así que el acceso por URL de Spaces se apagó: Tailscale da una sola URL por compu.", { app: APP_NAMES[r.displaced_by] ?? r.displaced_by })}
+                  {r.displaced_by === "workstudio" && ` ${t("Tu IA llega a Spaces con la URL de WorkStudio.")}`}
+                </span>
+              )}
               <Seg value={r.mode} options={MODES.map(([k, l]) => [k, t(l)])} onChange={(v) => conf({ mode: v })} />
               {r.mode === "ngrok" && (
                 <div className="row">
@@ -273,11 +299,36 @@ function McpSection() {
                   </button>
                 </div>
               )}
-              {r.mode === "tailscale" && (
-                <div className="row small">
-                  <span className="muted">{t("Puerto de Funnel")}</span>
-                  <Seg value={String(r.funnel_port)} options={r.funnel_ports.map((p) => [String(p), String(p)])} onChange={(v) => conf({ funnel_port: Number(v) })} />
-                  <span className="muted tiny">{t("brain usa 443 y WorkStudio 8443: así conviven.")}</span>
+              {r.mode === "tailscale" && !takenBy && (
+                <span className="muted tiny">{t("La URL de Tailscale no lleva puerto y hay una sola por compu: la usa una app de la familia a la vez. Si otra la tiene, Spaces te pregunta antes de tomarla.")}</span>
+              )}
+              {r.enabled && takenBy && (
+                <div className="col" style={{ gap: 8 }}>
+                  <span className="err-text">
+                    {takenBy === "other"
+                      ? t("La URL de Tailscale (el puerto 443) la usa otro programa, y Tailscale da una sola por compu. Apagalo o usá ngrok o Cloudflare.")
+                      : takenBy === "workstudio"
+                        ? t("La URL de Tailscale la usa AI WorkStudio, que ya incluye a Spaces: conectá tu IA con la URL de WorkStudio y listo. Si igual la querés en Spaces, WorkStudio deja de publicar la suya.")
+                        : t("La URL de Tailscale la usa {app}, y Tailscale da una sola por compu. Si la usás en Spaces, {app} deja de publicar la suya. Mejor: conectá las dos por AI WorkStudio.", { app: takenName })}
+                  </span>
+                  {takenBy !== "other" && (
+                    <div className="row wrap">
+                      <button className="btn sm" onClick={() => conf({ takeover: true })}>
+                        {t("Usar en Spaces (dar de baja la de {app})", { app: takenName })}
+                      </button>
+                      {takenBy === "workstudio" ? (
+                        <button className="btn sm ghost" onClick={() => conf({ enabled: false })}>
+                          {t("Seguir con WorkStudio")}
+                        </button>
+                      ) : (
+                        r.workstudio && (
+                          <button className="btn sm ghost" onClick={openWorkStudio}>
+                            {t("Conectar por WorkStudio")}
+                          </button>
+                        )
+                      )}
+                    </div>
+                  )}
                 </div>
               )}
               {r.missing && <span className="err-text">{missing[r.missing] ?? r.missing}</span>}
@@ -291,7 +342,7 @@ function McpSection() {
                   {t("Activar en Tailscale")}
                 </a>
               )}
-              {(r.fatal || r.error) && <span className="err-text">{r.fatal || r.error}</span>}
+              {((r.fatal && !takenBy) || r.error) && <span className="err-text">{(!takenBy && r.fatal) || r.error}</span>}
               {r.enabled && !r.url && !r.missing && !r.fatal && <span className="muted">{t("Abriendo el túnel…")}</span>}
               {r.url && (
                 <>
