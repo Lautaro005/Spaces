@@ -114,8 +114,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          # Intel: the build is universal either way, and GitHub often has no arm64 machine free (the
+          # job is cancelled after 15 minutes in the queue).
           - name: macos-universal
-            os: macos-latest
+            os: macos-26-intel
             args: --target universal-apple-darwin --bundles app,dmg
           - name: linux-x64
             os: ubuntu-22.04
@@ -185,6 +187,11 @@ jobs:
         run: |
           cargo build --release -p spaces-core --bin spaces-bridge
           cp target/release/spaces-bridge "$RUNNER_TEMP/spaces-bridge-linux-x86_64"
+          # A second run for the same version: replace the one that is there.
+          gh api "repos/$GITHUB_REPOSITORY/releases/${{ needs.prepare.outputs.release_id }}/assets?per_page=100" \
+            --jq '.[] | select(.name == "spaces-bridge-linux-x86_64") | .id' | while read -r aid; do
+            gh api -X DELETE "repos/$GITHUB_REPOSITORY/releases/assets/$aid"
+          done
           curl -fsS -X POST -H "Authorization: Bearer $GH_TOKEN" -H "Content-Type: application/octet-stream" \
             --data-binary @"$RUNNER_TEMP/spaces-bridge-linux-x86_64" \
             "https://uploads.github.com/repos/$GITHUB_REPOSITORY/releases/${{ needs.prepare.outputs.release_id }}/assets?name=spaces-bridge-linux-x86_64" > /dev/null
