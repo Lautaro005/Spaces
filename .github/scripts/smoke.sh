@@ -51,6 +51,10 @@ def probe():
         r["net"] = "open"
     except Exception:
         r["net"] = "denied"
+    try:
+        r["siblings"] = os.listdir("..")
+    except OSError:
+        r["siblings"] = "denied"
     r["own"] = open("space.json").read()[:1]
     return r
 call = json.loads(sys.stdin.readline())
@@ -65,10 +69,12 @@ json.dump(m, open(sys.argv[1], "w"), indent=2)
 PY
 OUT="$(mcp call_tool '{"slug":"probe","tool":"probe"}')"
 echo "$OUT"
+case "$OUT" in *isError*true*) cat "$HOME/.spaces/run/probe/output.log" ;; esac
 echo "$OUT" | grep -q '\\"secret\\": \\"denied\\"'
 echo "$OUT" | grep -q '\\"net\\": \\"denied\\"'
 echo "$OUT" | grep -q '\\"own\\": \\"{\\"'
-echo "✓ tool space isolated (no home folder, no internet, own folder readable)"
+case "$OUT" in *hola*) echo "✗ the space can list the other spaces"; exit 1 ;; esac
+echo "✓ tool space isolated (no home folder, no other spaces, no internet, own folder readable)"
 
 # Every kind that runs a process: setup (its package manager) and start, both in the sandbox.
 for KIND in gradio streamlit node; do

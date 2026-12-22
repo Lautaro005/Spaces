@@ -47,12 +47,15 @@ and the impact you expect. Remove tokens and personal data from logs.
   files are limited to 20 MB and a space to 200 MB through the API.
 - **Access by URL** is off by default, uses a long random token in the URL (regenerating it cuts the old one), is
   read-only by default and never writes the token to logs.
-- **Supply chain.** Actions are pinned by SHA, Dependabot opens update PRs, CI runs `cargo audit`, `npm audit` and
+- **Supply chain.** Actions are pinned by SHA, Dependabot opens update PRs, CI runs spaces in the real macOS and Linux sandboxes and checks
+  that they can't read outside their folder, and runs `cargo audit`, `npm audit` and
   gitleaks, and the installers refuse a download that doesn't match the release's `SHA256SUMS.txt`.
 
-## Known limits (0.1.0)
+## Known limits
 
-- The macOS sandbox lets a space write in the system's per-user temporary folder (`/private/var/folders`).
+- The macOS sandbox lets a space write in the system's per-user temporary folder (`/private/var/folders`), see the names
+  (not the contents) of what is directly in your home folder, and check that the folders on the way to its own files and
+  to Python, uv and Node exist (since 0.1.2: without it Python and Node can't start).
 - The Windows AppContainer backend is new: CI checks file isolation, but it has had little real-world use. If it
   doesn't work on your machine, choose Docker in Settings.
 - The macOS app is not notarized; the install script clears the quarantine flag.

@@ -531,9 +531,30 @@ fn sb(p: &Path) -> String {
     format!("\"{}\"", s.replace('\\', "\\\\").replace('"', "\\\""))
 }
 
-/// The macOS sandbox profile of a space.
-pub fn mac_profile(dir: &Path, ro: &[PathBuf], port: u16, api_port: u16, net: bool) -> String {
-    let home = util::user_home();
+/// The folders above each path, without repeats: programs resolve a path by looking at every
+/// folder on the way (`realpath`: uv with its Python, Node with its own files).
+fn parents<'a>(paths: impl IntoIterator<Item = &'a Path>) -> Vec<PathBuf> {
+    let mut v: Vec<PathBuf> = paths
+        .into_iter()
+        .flat_map(|p| p.ancestors().skip(1))
+        .filter(|p| p.parent().is_some())
+        .map(Path::to_path_buf)
+        .collect();
+    v.sort();
+    v.dedup();
+    v
+}
+
+/// The macOS sandbox profile of a space. Paths have to be real ones: the sandbox compares them
+/// after following links. `home` is the user's home folder.
+pub fn mac_profile(
+    home: &Path,
+    dir: &Path,
+    ro: &[PathBuf],
+    port: u16,
+    api_port: u16,
+    net: bool,
+) -> String {
     let mut p = String::from("(version 1)\n(allow default)\n");
     // Files: write only in the space (and the system's temp and device files).
     p += "(deny file-write*)\n";
@@ -544,15 +565,21 @@ pub fn mac_profile(dir: &Path, ro: &[PathBuf], port: u16, api_port: u16, net: bo
     // Reading: nothing in the home folder or other disks but the space and the runtimes.
     p += &format!(
         "(deny file-read* (subpath {}) (subpath \"/Volumes\"))\n",
-        sb(&home)
+        sb(home)
     );
     p += &format!(
         "(allow file-read* (literal {}) (subpath {})",
-        sb(&home),
+        sb(home),
         sb(dir)
     );
     for r in ro {
         p += &format!(" (subpath {})", sb(r));
+    }
+    p += ")\n";
+    // The folders on the way to those: only that they exist (stat), never what is in them.
+    p += "(allow file-read-metadata";
+    for d in parents(std::iter::once(dir).chain(ro.iter().map(PathBuf::as_path))) {
+        p += &format!(" (literal {})", sb(&d));
     }
     p += ")\n";
     p += "(deny process-exec (literal \"/usr/bin/osascript\") (literal \"/usr/bin/open\") (literal \"/usr/bin/security\"))\n";
@@ -576,7 +603,14 @@ fn mac(spec: &Spec) -> Result<Launch> {
     if net {
         ro.extend(ca_files());
     }
-    let profile = mac_profile(&dir, &ro, spec.port, spec.api_port, net);
+    // Both the path a program is given and the real one, if a folder on the way is a link.
+    let real: Vec<PathBuf> = ro.iter().filter_map(|p| p.canonicalize().ok()).collect();
+    ro.extend(real);
+    ro.sort();
+    ro.dedup();
+    let home = util::user_home();
+    let home = home.canonicalize().unwrap_or(home);
+    let profile = mac_profile(&home, &dir, &ro, spec.port, spec.api_port, net);
     let pf = run_dir(spec.slug).join("sandbox.sb");
     util::write_atomic(&pf, profile.as_bytes(), true)?;
     let mut a = vec!["-f".to_string(), pf.to_string_lossy().into_owned()];
@@ -774,6 +808,7 @@ mod tests {
     #[test]
     fn mac_profile_limits() {
         let p = mac_profile(
+            Path::new("/Users/a"),
             Path::new("/Users/a/Spaces/demo"),
             &[PathBuf::from("/opt/homebrew/bin/uv")],
             48100,
@@ -784,9 +819,35 @@ mod tests {
         assert!(p.contains("localhost:48100"));
         assert!(p.contains("localhost:47992"));
         assert!(p.contains("(subpath \"/Users/a/Spaces/demo\")"));
-        let p = mac_profile(Path::new("/x/\"q\""), &[], 1, 2, true);
+        let p = mac_profile(Path::new("/x"), Path::new("/x/\"q\""), &[], 1, 2, true);
         assert!(!p.contains("(deny network*)"));
         assert!(p.contains("\\\"q\\\""));
+    }
+
+    #[test]
+    fn mac_profile_lets_paths_resolve() {
+        let p = mac_profile(
+            Path::new("/Users/a"),
+            Path::new("/Users/a/Documents/Spaces/demo"),
+            &[PathBuf::from("/Users/a/.spaces/python")],
+            48100,
+            47992,
+            false,
+        );
+        let line = p
+            .lines()
+            .find(|l| l.starts_with("(allow file-read-metadata"))
+            .unwrap();
+        for d in [
+            "/Users/a/.spaces",
+            "/Users/a/Documents",
+            "/Users/a/Documents/Spaces",
+        ] {
+            assert!(line.contains(&format!("(literal \"{d}\")")), "{d}");
+            // Only its metadata: never a folder's list of files or what is in it.
+            assert_eq!(p.matches(&format!("\"{d}\"")).count(), 1, "{d}");
+        }
+        assert!(!line.contains("subpath"));
     }
 
     #[test]
