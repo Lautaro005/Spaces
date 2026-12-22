@@ -40,12 +40,13 @@ jobs:
         if: runner.os == 'Windows'
         continue-on-error: true
         run: cargo test -p spaces-core appcontainer -- --ignored --nocapture
-      # bubblewrap for real on Linux: the server, the MCP, a static space and a tool space that
-      # can't read the home folder nor reach the internet.
-      - name: End-to-end with bubblewrap
-        if: runner.os == 'Linux'
+      # The sandbox for real (bubblewrap on Linux, sandbox-exec on macOS): the server, the MCP, a
+      # tool space that can't read the home folder nor reach the internet, and a Gradio, a
+      # Streamlit and a Node space that install their dependencies, start and answer.
+      - name: End-to-end in the system's sandbox
+        if: runner.os != 'Windows'
         run: |
-          sudo apt-get install -y bubblewrap
+          if [ "$RUNNER_OS" = Linux ]; then sudo apt-get install -y bubblewrap; fi
           curl -LsSf https://astral.sh/uv/install.sh | sh
           cargo build -p spaces
           PATH="$HOME/.local/bin:$PATH" .github/scripts/smoke.sh target/debug/spaces

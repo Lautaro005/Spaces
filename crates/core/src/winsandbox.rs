@@ -400,10 +400,19 @@ mod tests {
     fn type_file(space: &std::path::Path, file: &std::path::Path) -> String {
         let cmd =
             std::env::var("ComSpec").unwrap_or_else(|_| "C:\\Windows\\System32\\cmd.exe".into());
-        let env = ["SystemRoot", "SystemDrive", "WINDIR", "PATHEXT", "ComSpec"]
-            .iter()
-            .filter_map(|k| std::env::var(k).ok().map(|v| (k.to_string(), v)))
-            .collect();
+        // Without LOCALAPPDATA Windows can't start an AppContainer (error 203); `sandbox::env`
+        // always sets it.
+        let env = [
+            "SystemRoot",
+            "SystemDrive",
+            "WINDIR",
+            "PATHEXT",
+            "ComSpec",
+            "LOCALAPPDATA",
+        ]
+        .iter()
+        .filter_map(|k| std::env::var(k).ok().map(|v| (k.to_string(), v)))
+        .collect();
         let l = Launch {
             program: cmd.into(),
             args: vec![

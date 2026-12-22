@@ -531,9 +531,30 @@ fn sb(p: &Path) -> String {
     format!("\"{}\"", s.replace('\\', "\\\\").replace('"', "\\\""))
 }
 
-/// The macOS sandbox profile of a space.
-pub fn mac_profile(dir: &Path, ro: &[PathBuf], port: u16, api_port: u16, net: bool) -> String {
-    let home = util::user_home();
+/// The folders above each path, without repeats: programs resolve a path by looking at every
+/// folder on the way (`realpath`: uv with its Python, Node with its own files).
+fn parents<'a>(paths: impl IntoIterator<Item = &'a Path>) -> Vec<PathBuf> {
+    let mut v: Vec<PathBuf> = paths
+        .into_iter()
+        .flat_map(|p| p.ancestors().skip(1))
+        .filter(|p| p.parent().is_some())
+        .map(Path::to_path_buf)
+        .collect();
+    v.sort();
+    v.dedup();
+    v
+}
+
+/// The macOS sandbox profile of a space. Paths have to be real ones: the sandbox compares them
+/// after following links. `home` is the user's home folder.
+pub fn mac_profile(
+    home: &Path,
+    dir: &Path,
+    ro: &[PathBuf],
+    port: u16,
+    api_port: u16,
+    net: bool,
+) -> String {
     let mut p = String::from("(version 1)\n(allow default)\n");
     // Files: write only in the space (and the system's temp and device files).
     p += "(deny file-write*)\n";
@@ -541,27 +562,44 @@ pub fn mac_profile(dir: &Path, ro: &[PathBuf], port: u16, api_port: u16, net: bo
         "(allow file-write* (subpath {}) (subpath \"/private/var/folders\") (literal \"/dev/null\") (literal \"/dev/tty\") (literal \"/dev/dtracehelper\") (regex #\"^/dev/fd/\"))\n",
         sb(dir)
     );
-    // Reading: nothing in the home folder or other disks but the space and the runtimes.
+    // Reading: nothing in the home folder, other disks or the folder with the other spaces
+    // (which may be anywhere, like /Users/Shared) but the space and the runtimes.
     p += &format!(
         "(deny file-read* (subpath {}) (subpath \"/Volumes\"))\n",
-        sb(&home)
+        sb(home)
     );
+    if let Some(spaces) = dir.parent().filter(|d| d.parent().is_some()) {
+        p += &format!("(deny file-read* (subpath {}))\n", sb(spaces));
+    }
     p += &format!(
         "(allow file-read* (literal {}) (subpath {})",
-        sb(&home),
+        sb(home),
         sb(dir)
     );
     for r in ro {
         p += &format!(" (subpath {})", sb(r));
     }
     p += ")\n";
+    // The folders on the way to those: only that they exist (stat), never what is in them.
+    p += "(allow file-read-metadata";
+    for d in parents(std::iter::once(dir).chain(ro.iter().map(PathBuf::as_path))) {
+        p += &format!(" (literal {})", sb(&d));
+    }
+    p += ")\n";
     p += "(deny process-exec (literal \"/usr/bin/osascript\") (literal \"/usr/bin/open\") (literal \"/usr/bin/security\"))\n";
     p += "(deny mach-lookup (global-name \"com.apple.coreservices.launchservicesd\") (global-name \"com.apple.pasteboard.1\") (global-name \"com.apple.SecurityServer\"))\n";
     if !net {
         p += "(deny network*)\n";
-        p += &format!(
-            "(allow network-bind network-inbound (local ip \"localhost:{port}\"))\n(allow network-outbound (remote ip \"localhost:{port}\") (remote ip \"localhost:{api_port}\"))\n(allow network-outbound (remote unix-socket))\n"
-        );
+        // A tool has no port (0), and the profile doesn't take one that isn't valid.
+        if port != 0 {
+            p += &format!("(allow network-bind network-inbound (local ip \"localhost:{port}\"))\n");
+        }
+        for out in [port, api_port] {
+            if out != 0 {
+                p += &format!("(allow network-outbound (remote ip \"localhost:{out}\"))\n");
+            }
+        }
+        p += "(allow network-outbound (remote unix-socket))\n";
     }
     p
 }
@@ -576,7 +614,14 @@ fn mac(spec: &Spec) -> Result<Launch> {
     if net {
         ro.extend(ca_files());
     }
-    let profile = mac_profile(&dir, &ro, spec.port, spec.api_port, net);
+    // Both the path a program is given and the real one, if a folder on the way is a link.
+    let real: Vec<PathBuf> = ro.iter().filter_map(|p| p.canonicalize().ok()).collect();
+    ro.extend(real);
+    ro.sort();
+    ro.dedup();
+    let home = util::user_home();
+    let home = home.canonicalize().unwrap_or(home);
+    let profile = mac_profile(&home, &dir, &ro, spec.port, spec.api_port, net);
     let pf = run_dir(spec.slug).join("sandbox.sb");
     util::write_atomic(&pf, profile.as_bytes(), true)?;
     let mut a = vec!["-f".to_string(), pf.to_string_lossy().into_owned()];
@@ -774,6 +819,7 @@ mod tests {
     #[test]
     fn mac_profile_limits() {
         let p = mac_profile(
+            Path::new("/Users/a"),
             Path::new("/Users/a/Spaces/demo"),
             &[PathBuf::from("/opt/homebrew/bin/uv")],
             48100,
@@ -784,9 +830,68 @@ mod tests {
         assert!(p.contains("localhost:48100"));
         assert!(p.contains("localhost:47992"));
         assert!(p.contains("(subpath \"/Users/a/Spaces/demo\")"));
-        let p = mac_profile(Path::new("/x/\"q\""), &[], 1, 2, true);
+        // A tool runs without a port.
+        let p = mac_profile(
+            Path::new("/Users/a"),
+            Path::new("/Users/a/t"),
+            &[],
+            0,
+            47992,
+            false,
+        );
+        assert!(p.contains("(deny network*)"));
+        assert!(p.contains("localhost:47992"));
+        assert!(!p.contains("localhost:0"));
+        let p = mac_profile(Path::new("/x"), Path::new("/x/\"q\""), &[], 1, 2, true);
         assert!(!p.contains("(deny network*)"));
         assert!(p.contains("\\\"q\\\""));
+    }
+
+    #[test]
+    fn mac_profile_lets_paths_resolve() {
+        let p = mac_profile(
+            Path::new("/Users/a"),
+            Path::new("/Users/a/Documents/Spaces/demo"),
+            &[PathBuf::from("/Users/a/.spaces/python")],
+            48100,
+            47992,
+            false,
+        );
+        let line = p
+            .lines()
+            .find(|l| l.starts_with("(allow file-read-metadata"))
+            .unwrap();
+        for d in [
+            "/Users/a/.spaces",
+            "/Users/a/Documents",
+            "/Users/a/Documents/Spaces",
+        ] {
+            assert!(line.contains(&format!("(literal \"{d}\")")), "{d}");
+            // Only its metadata: never a folder's list of files or what is in it.
+            assert!(!p
+                .lines()
+                .any(|l| l.starts_with("(allow file-read* ") && l.contains(&format!("\"{d}\""))));
+        }
+        assert!(!line.contains("subpath"));
+    }
+
+    #[test]
+    fn mac_profile_closes_the_other_spaces() {
+        let p = mac_profile(
+            Path::new("/Users/a"),
+            Path::new("/Users/Shared/Spaces/demo"),
+            &[],
+            48100,
+            47992,
+            false,
+        );
+        let deny = p
+            .find("(deny file-read* (subpath \"/Users/Shared/Spaces\"))")
+            .unwrap();
+        // The last rule that matches wins: the space's own folder comes after.
+        let allow = p.find("(allow file-read* ").unwrap();
+        assert!(deny < allow);
+        assert!(p[allow..].contains("(subpath \"/Users/Shared/Spaces/demo\")"));
     }
 
     #[test]

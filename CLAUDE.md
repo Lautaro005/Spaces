@@ -60,6 +60,9 @@ install.sh, install.ps1 instaladores de una línea
   librerías y adentro de bwrap no se ven: por eso existe el binario chico `spaces-bridge` (release:
   `spaces-bridge-linux-x86_64`, install.sh lo pone al lado del AppImage y exporta `SPACES_BRIDGE`). `sandbox::spaces_exe`
   lo busca (env, al lado del ejecutable, al lado de `$APPIMAGE`) y si no, usa el propio `spaces`.
+- **Perfil de macOS:** uv y Node resuelven sus rutas con `realpath`, que hace `lstat` de cada carpeta del camino. Todo lo
+  que se permita leer en `mac_profile` necesita además `file-read-metadata` (literal, nunca `subpath`) de sus carpetas
+  padre; sin eso, «Operation not permitted» / `EPERM lstat`. Lo arma `parents()`. Las rutas del perfil van canonicalizadas.
 - **Proxy y certificados:** durante el setup (o con permiso de internet) el space recibe las variables de proxy y CA
   del usuario (`sandbox::NET_VARS`) y los archivos de CA se montan de solo lectura. Sin red, no.
 - **Python:** Spaces instala Python 3.12 con uv una vez en `~/.spaces/python` (fuera del sandbox, `--no-bin`) y los
@@ -69,7 +72,8 @@ install.sh, install.ps1 instaladores de una línea
   las mismas que WorkStudio), íconos Phosphor, sin `confirm()`/`alert()` (usar `ask()` y `toast()`).
 - **CSP de la UI** (`http::UI_CSP`): los spaces se muestran en iframes de su propio puerto (`frame-src 127.0.0.1:*`).
 - **Probar en Linux:** `cargo build -p spaces` y `.github/scripts/smoke.sh target/debug/spaces` (servidor, MCP,
-  space estático y tool aislado con bwrap). Para la UI: `HOME=/tmp/x target/debug/spaces serve` y Playwright.
+  space estático, tool aislado y spaces Gradio, Streamlit y Node de punta a punta; corre también en macOS con
+  sandbox-exec, y necesita `uv` y `node`). Para la UI: `HOME=/tmp/x target/debug/spaces serve` y Playwright.
   Windows: `cargo check -p spaces-core --target x86_64-pc-windows-gnu` (con mingw) y el test ignorado
   `appcontainer_sees_only_its_folder` que corre el CI en Windows.
 

@@ -2,6 +2,25 @@
 
 All notable changes to Spaces. Dates are YYYY-MM-DD.
 
+## [0.1.2] — 2026-12-22
+
+### Fixed
+- **Python and Node spaces start on macOS.** Gradio, Streamlit, Node and tool spaces failed while installing with
+  "Operation not permitted" (`failed to canonicalize path …/.spaces/python/…` or `EPERM … lstat '…/.spaces'`): the
+  sandbox didn't let uv and Node look at the folders on the way to their own files. They can now see that those folders
+  exist, and nothing else: what is in them and the rest of your home folder stay closed. Static spaces were not affected.
+- **Tool spaces run on macOS.** Every call failed with "invalid port in network address": a tool has no port and the
+  sandbox profile was made with port 0.
+
+### Security
+- On macOS a space can no longer read the other spaces when your spaces folder is outside your home folder (for
+  example in `/Users/Shared`). Inside the home folder they were already closed.
+- On macOS the sandbox profile is now made with real paths, so it also covers a home folder reached through a link.
+
+### Internal
+- CI runs a Gradio, a Streamlit, a Node and a tool space in the real sandbox on macOS too (before, only a tool space on
+  Linux), and checks that a space can't list the other spaces.
+
 ## [0.1.1] — 2026-12-21
 
 ### Fixed
