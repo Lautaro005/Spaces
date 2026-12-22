@@ -562,11 +562,15 @@ pub fn mac_profile(
         "(allow file-write* (subpath {}) (subpath \"/private/var/folders\") (literal \"/dev/null\") (literal \"/dev/tty\") (literal \"/dev/dtracehelper\") (regex #\"^/dev/fd/\"))\n",
         sb(dir)
     );
-    // Reading: nothing in the home folder or other disks but the space and the runtimes.
+    // Reading: nothing in the home folder, other disks or the folder with the other spaces
+    // (which may be anywhere, like /Users/Shared) but the space and the runtimes.
     p += &format!(
         "(deny file-read* (subpath {}) (subpath \"/Volumes\"))\n",
         sb(home)
     );
+    if let Some(spaces) = dir.parent().filter(|d| d.parent().is_some()) {
+        p += &format!("(deny file-read* (subpath {}))\n", sb(spaces));
+    }
     p += &format!(
         "(allow file-read* (literal {}) (subpath {})",
         sb(home),
@@ -864,9 +868,30 @@ mod tests {
         ] {
             assert!(line.contains(&format!("(literal \"{d}\")")), "{d}");
             // Only its metadata: never a folder's list of files or what is in it.
-            assert_eq!(p.matches(&format!("\"{d}\"")).count(), 1, "{d}");
+            assert!(!p
+                .lines()
+                .any(|l| l.starts_with("(allow file-read* ") && l.contains(&format!("\"{d}\""))));
         }
         assert!(!line.contains("subpath"));
+    }
+
+    #[test]
+    fn mac_profile_closes_the_other_spaces() {
+        let p = mac_profile(
+            Path::new("/Users/a"),
+            Path::new("/Users/Shared/Spaces/demo"),
+            &[],
+            48100,
+            47992,
+            false,
+        );
+        let deny = p
+            .find("(deny file-read* (subpath \"/Users/Shared/Spaces\"))")
+            .unwrap();
+        // The last rule that matches wins: the space's own folder comes after.
+        let allow = p.find("(allow file-read* ").unwrap();
+        assert!(deny < allow);
+        assert!(p[allow..].contains("(subpath \"/Users/Shared/Spaces/demo\")"));
     }
 
     #[test]

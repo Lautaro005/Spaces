@@ -15,6 +15,10 @@ NODE_HOME="$HOME/.nvm/versions/node/$(node --version)"
 mkdir -p "$HOME/.local/bin" "$NODE_HOME/bin" "$NODE_HOME/lib/node_modules"
 cp "$UV" "$HOME/.local/bin/uv"
 cp "$NODE_PREFIX/bin/node" "$NODE_HOME/bin/node"
+# Homebrew's node is a small program plus this library.
+for LIB in "$NODE_PREFIX"/lib/libnode.*; do
+  if [ -f "$LIB" ]; then cp "$LIB" "$NODE_HOME/lib/"; fi
+done
 cp -R "$NODE_PREFIX/lib/node_modules/npm" "$NODE_HOME/lib/node_modules/npm"
 ln -s ../lib/node_modules/npm/bin/npm-cli.js "$NODE_HOME/bin/npm"
 ln -s ../lib/node_modules/npm/bin/npx-cli.js "$NODE_HOME/bin/npx"

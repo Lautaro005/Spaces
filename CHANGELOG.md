@@ -13,6 +13,8 @@ All notable changes to Spaces. Dates are YYYY-MM-DD.
   sandbox profile was made with port 0.
 
 ### Security
+- On macOS a space can no longer read the other spaces when your spaces folder is outside your home folder (for
+  example in `/Users/Shared`). Inside the home folder they were already closed.
 - On macOS the sandbox profile is now made with real paths, so it also covers a home folder reached through a link.
 
 ### Internal
