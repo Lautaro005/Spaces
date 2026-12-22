@@ -1,12 +1,24 @@
 #!/bin/sh
-# End-to-end check on Linux: the server, the MCP, a static space and a tool space isolated with
-# bubblewrap (it reads its own folder, not the rest of the home folder, and has no internet).
+# End-to-end check on Linux (bubblewrap) and macOS (sandbox-exec): the server, the MCP, a static
+# space, a tool space that can't read the home folder nor reach the internet, and a Gradio, a
+# Streamlit and a Node space that install their dependencies, start and answer. uv and Node are
+# copied inside the test's home folder, where nvm and the uv installer put them.
 #   .github/scripts/smoke.sh path/to/spaces
 set -eu
 BIN="$(cd "$(dirname "$1")" && pwd)/$(basename "$1")"
-T="$(mktemp -d)"
+# Not the temp folder: on macOS the sandbox leaves it open and the check would prove nothing.
+T="$(mktemp -d "$(cd "$HOME" && pwd -P)/spaces-smoke.XXXXXX")"
+UV="$(command -v uv)"
+NODE_PREFIX="$(node -p 'path.dirname(path.dirname(fs.realpathSync(process.execPath)))')"
 export HOME="$T/home" SPACES_PORT=47999 SPACES_API_PORT=47998
-mkdir -p "$HOME"
+NODE_HOME="$HOME/.nvm/versions/node/$(node --version)"
+mkdir -p "$HOME/.local/bin" "$NODE_HOME/bin" "$NODE_HOME/lib/node_modules"
+cp "$UV" "$HOME/.local/bin/uv"
+cp "$NODE_PREFIX/bin/node" "$NODE_HOME/bin/node"
+cp -R "$NODE_PREFIX/lib/node_modules/npm" "$NODE_HOME/lib/node_modules/npm"
+ln -s ../lib/node_modules/npm/bin/npm-cli.js "$NODE_HOME/bin/npm"
+ln -s ../lib/node_modules/npm/bin/npx-cli.js "$NODE_HOME/bin/npx"
+export PATH="$HOME/.local/bin:$NODE_HOME/bin:$PATH"
 "$BIN" serve --port 47999 > "$T/serve.log" 2>&1 &
 PID=$!
 trap 'kill $PID 2>/dev/null || true; cat "$T/serve.log"; rm -rf "$T"' EXIT
@@ -57,4 +69,20 @@ echo "$OUT" | grep -q '\\"secret\\": \\"denied\\"'
 echo "$OUT" | grep -q '\\"net\\": \\"denied\\"'
 echo "$OUT" | grep -q '\\"own\\": \\"{\\"'
 echo "✓ tool space isolated (no home folder, no internet, own folder readable)"
+
+# Every kind that runs a process: setup (its package manager) and start, both in the sandbox.
+for KIND in gradio streamlit node; do
+  mcp create_space "{\"name\":\"Kind $KIND\",\"type\":\"$KIND\"}" >/dev/null
+  OUT="$(mcp run_space "{\"slug\":\"kind-$KIND\"}" || true)"
+  PORT="$(python3 -c "import json;print(json.load(open('$T/spaces/kind-$KIND/space.json'))['run']['port'])")"
+  if ! curl -fs --retry 10 --retry-delay 1 --retry-all-errors "http://127.0.0.1:$PORT/" | grep -qi '<html'; then
+    echo "✗ $KIND space: $OUT"
+    cat "$HOME/.spaces/run/kind-$KIND/output.log" || true
+    FAILED="${FAILED:-} $KIND"
+    continue
+  fi
+  mcp stop_space "{\"slug\":\"kind-$KIND\"}" >/dev/null
+  echo "✓ $KIND space installs, starts and answers"
+done
+[ -z "${FAILED:-}" ] || { echo "Failed:$FAILED"; exit 1; }
 api /api/quit '{}' >/dev/null || true
