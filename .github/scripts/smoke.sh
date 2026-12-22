@@ -69,12 +69,17 @@ json.dump(m, open(sys.argv[1], "w"), indent=2)
 PY
 OUT="$(mcp call_tool '{"slug":"probe","tool":"probe"}')"
 echo "$OUT"
-case "$OUT" in *isError*true*) cat "$HOME/.spaces/run/probe/output.log" ;; esac
-echo "$OUT" | grep -q '\\"secret\\": \\"denied\\"'
-echo "$OUT" | grep -q '\\"net\\": \\"denied\\"'
-echo "$OUT" | grep -q '\\"own\\": \\"{\\"'
-case "$OUT" in *hola*) echo "✗ the space can list the other spaces"; exit 1 ;; esac
-echo "✓ tool space isolated (no home folder, no other spaces, no internet, own folder readable)"
+FAILED=""
+case "$OUT" in *hola*) echo "✗ the space can list the other spaces"; FAILED=" isolation" ;; esac
+if echo "$OUT" | grep -q '\\"secret\\": \\"denied\\"' &&
+  echo "$OUT" | grep -q '\\"net\\": \\"denied\\"' &&
+  echo "$OUT" | grep -q '\\"own\\": \\"{\\"'; then
+  echo "✓ tool space isolated (no home folder, no internet, own folder readable)"
+else
+  echo "✗ tool space"
+  cat "$HOME/.spaces/run/probe/output.log" || true
+  FAILED="$FAILED tool"
+fi
 
 # Every kind that runs a process: setup (its package manager) and start, both in the sandbox.
 for KIND in gradio streamlit node; do
@@ -84,11 +89,11 @@ for KIND in gradio streamlit node; do
   if ! curl -fs --retry 10 --retry-delay 1 --retry-all-errors "http://127.0.0.1:$PORT/" | grep -qi '<html'; then
     echo "✗ $KIND space: $OUT"
     cat "$HOME/.spaces/run/kind-$KIND/output.log" || true
-    FAILED="${FAILED:-} $KIND"
+    FAILED="$FAILED $KIND"
     continue
   fi
   mcp stop_space "{\"slug\":\"kind-$KIND\"}" >/dev/null
   echo "✓ $KIND space installs, starts and answers"
 done
-[ -z "${FAILED:-}" ] || { echo "Failed:$FAILED"; exit 1; }
+[ -z "$FAILED" ] || { echo "Failed:$FAILED"; exit 1; }
 api /api/quit '{}' >/dev/null || true

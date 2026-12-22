@@ -586,9 +586,16 @@ pub fn mac_profile(
     p += "(deny mach-lookup (global-name \"com.apple.coreservices.launchservicesd\") (global-name \"com.apple.pasteboard.1\") (global-name \"com.apple.SecurityServer\"))\n";
     if !net {
         p += "(deny network*)\n";
-        p += &format!(
-            "(allow network-bind network-inbound (local ip \"localhost:{port}\"))\n(allow network-outbound (remote ip \"localhost:{port}\") (remote ip \"localhost:{api_port}\"))\n(allow network-outbound (remote unix-socket))\n"
-        );
+        // A tool has no port (0), and the profile doesn't take one that isn't valid.
+        if port != 0 {
+            p += &format!("(allow network-bind network-inbound (local ip \"localhost:{port}\"))\n");
+        }
+        for out in [port, api_port] {
+            if out != 0 {
+                p += &format!("(allow network-outbound (remote ip \"localhost:{out}\"))\n");
+            }
+        }
+        p += "(allow network-outbound (remote unix-socket))\n";
     }
     p
 }
@@ -819,6 +826,18 @@ mod tests {
         assert!(p.contains("localhost:48100"));
         assert!(p.contains("localhost:47992"));
         assert!(p.contains("(subpath \"/Users/a/Spaces/demo\")"));
+        // A tool runs without a port.
+        let p = mac_profile(
+            Path::new("/Users/a"),
+            Path::new("/Users/a/t"),
+            &[],
+            0,
+            47992,
+            false,
+        );
+        assert!(p.contains("(deny network*)"));
+        assert!(p.contains("localhost:47992"));
+        assert!(!p.contains("localhost:0"));
         let p = mac_profile(Path::new("/x"), Path::new("/x/\"q\""), &[], 1, 2, true);
         assert!(!p.contains("(deny network*)"));
         assert!(p.contains("\\\"q\\\""));

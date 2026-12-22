@@ -9,6 +9,8 @@ All notable changes to Spaces. Dates are YYYY-MM-DD.
   "Operation not permitted" (`failed to canonicalize path …/.spaces/python/…` or `EPERM … lstat '…/.spaces'`): the
   sandbox didn't let uv and Node look at the folders on the way to their own files. They can now see that those folders
   exist, and nothing else: what is in them and the rest of your home folder stay closed. Static spaces were not affected.
+- **Tool spaces run on macOS.** Every call failed with "invalid port in network address": a tool has no port and the
+  sandbox profile was made with port 0.
 
 ### Security
 - On macOS the sandbox profile is now made with real paths, so it also covers a home folder reached through a link.
