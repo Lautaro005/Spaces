@@ -3,18 +3,18 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Docs — Spaces</title>
-  <meta name="title-es" content="Docs — Spaces">
-  <meta name="title-en" content="Docs — Spaces">
+  <title>Docs | Spaces</title>
+  <meta name="title-es" content="Docs | Spaces">
+  <meta name="title-en" content="Docs | Spaces">
   <meta name="description" content="Cómo instalar y usar Spaces: space.json, tipos, modelos, aislamiento, MCP y acceso por URL.">
   <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
   <link rel="stylesheet" href="assets/site.css">
 </head>
 <body>
-<nav class="nav"><div class="wrap">
-  <a class="brand" href="./"><img src="assets/logo.svg" alt="">Spaces</a>
-  <div class="nav-links"><a href="./#features"><span data-l="es">Qué hace</span><span data-l="en">Features</span></a><a href="docs.html">Docs</a><a href="changelog.html"><span data-l="es">Novedades</span><span data-l="en">Changelog</span></a><a href="https://github.com/Lautaro005/Spaces">GitHub</a></div>
-  <div class="nav-right"><div class="lang"><button data-set-lang="es">ES</button><button data-set-lang="en">EN</button></div><a class="btn primary sm" href="./#install"><span data-l="es">Instalar</span><span data-l="en">Install</span></a></div>
+<nav class="nav plain"><div class="wrap">
+  <a class="brand" href="./"><img src="assets/logo.svg" alt="" width="30" height="30">Spaces</a>
+  <div class="nav-links"><a href="./#features"><span data-l="es">Funciones</span><span data-l="en">Features</span></a><a href="docs.html">Docs</a><a href="changelog.html"><span data-l="es">Novedades</span><span data-l="en">Changelog</span></a><a href="https://github.com/Lautaro005/Spaces">GitHub</a></div>
+  <div class="nav-right"><div class="lang"><button data-set-lang="es" aria-label="Español">ES</button><button data-set-lang="en" aria-label="English">EN</button></div><a class="btn" href="./#install"><span data-l="es">Instalar</span><span data-l="en">Install</span></a></div>
 </div></nav>
 
 <div class="wrap docs">
@@ -108,14 +108,16 @@ SPACES_TOKEN   / OPENAI_API_KEY    a token only for this space</code></pre>
 <li><b>Windows:</b> un AppContainer con acceso solo a su carpeta y a los runtimes.</li>
 <li><b>Docker</b> (Ajustes → Aislamiento): los spaces de Python y Node corren en contenedores.</li>
 </ul>
-<p>Internet, correr Docker y borrar un space necesitan tu OK. Una IA puede <i>pedirlos</i> (<code>request_permission</code>, <code>delete_space</code>) y la app te muestra el pedido.</p></section><section data-l="en"><h2 id="isolation-en">Isolation and permissions</h2>
+<p>Internet, correr Docker y borrar un space necesitan tu OK. Una IA puede <i>pedirlos</i> (<code>request_permission</code>, <code>delete_space</code>) y la app te muestra el pedido. Ajustes → Permisos junta todo: la carpeta de los spaces, lo que puede cada uno, las otras carpetas que usa la app y el acceso por URL.</p>
+<p><b>Carpetas en macOS:</b> si tus spaces están en Escritorio, Documentos, Descargas o iCloud Drive, macOS pide permiso para que Spaces entre. Pregunta una vez por versión de la app; si dijiste que no, se cambia en Ajustes del Sistema → Privacidad y seguridad → Archivos y carpetas. Con la carpeta en <code>~/Spaces</code> no pregunta: Ajustes → Permisos la mueve por vos.</p></section><section data-l="en"><h2 id="isolation-en">Isolation and permissions</h2>
 <ul>
 <li><b>macOS:</b> <code>sandbox-exec</code>: writes only in its folder, can't read your home folder, network only to itself.</li>
 <li><b>Linux:</b> <code>bubblewrap</code>: its own network namespace, a read-only system, its folder, a clean environment.</li>
 <li><b>Windows:</b> an AppContainer with access only to its folder and the runtimes.</li>
 <li><b>Docker</b> (Settings → Isolation): Python and Node spaces run in containers.</li>
 </ul>
-<p>Internet, running Docker and deleting a space need your OK. An AI can <i>ask</i> for them (<code>request_permission</code>, <code>delete_space</code>) and the app shows you the request.</p></section><section data-l="es"><h2 id="mcp">MCP</h2>
+<p>Internet, running Docker and deleting a space need your OK. An AI can <i>ask</i> for them (<code>request_permission</code>, <code>delete_space</code>) and the app shows you the request. Settings → Permissions brings it all together: the spaces folder, what each space can do, the other folders the app uses and URL access.</p>
+<p><b>Folders on macOS:</b> if your spaces are in Desktop, Documents, Downloads or iCloud Drive, macOS asks before letting Spaces in. It asks once per app version; if you said no, change it in System Settings → Privacy &amp; Security → Files and Folders. With the folder in <code>~/Spaces</code> it doesn't ask: Settings → Permissions can move it for you.</p></section><section data-l="es"><h2 id="mcp">MCP</h2>
 <pre><code>{ "mcpServers": { "spaces": { "command": "spaces", "args": ["mcp"] } } }</code></pre>
 <p>Herramientas: <code>list_templates</code>, <code>list_spaces</code>, <code>get_space</code>, <code>create_space</code>, <code>list_files</code>, <code>read_file</code>, <code>write_file</code>, <code>edit_file</code>, <code>delete_file</code>, <code>update_manifest</code>, <code>run_space</code>, <code>stop_space</code>, <code>space_status</code>, <code>space_logs</code>, <code>call_space</code> (pedido HTTP al space), <code>call_tool</code>, <code>check_space</code> (abre la página como un usuario y reporta errores), <code>list_models</code>, <code>request_permission</code>, <code>delete_space</code>, y cada herramienta de un space como <code>&lt;space&gt;__&lt;tool&gt;</code>.</p>
 <p>AI WorkStudio ya lo incluye en su MCP conjunto como <code>spaces__…</code>.</p></section><section data-l="en"><h2 id="mcp-en">MCP</h2>
@@ -140,8 +142,8 @@ spaces --version</code></pre>
 <table><tr><th>Port</th><th></th></tr><tr><td>47990</td><td>the app and its API (<code>GET /api/status</code>); if busy, the real one goes to <code>~/.spaces/port</code></td></tr><tr><td>47991</td><td>MCP by URL</td></tr><tr><td>47992</td><td>models API for the spaces</td></tr><tr><td>48100–48999</td><td>the spaces</td></tr></table></section></article>
 </div>
 <footer><div class="wrap foot">
-  <a class="brand" href="./"><img src="assets/logo.svg" alt="">Spaces</a>
-  <span><span data-l="es">Parte de la familia AI WorkStudio · Apache-2.0 con Commons Clause</span><span data-l="en">Part of the AI WorkStudio family · Apache-2.0 with Commons Clause</span></span>
+  <a class="brand" href="./"><img src="assets/logo.svg" alt="" width="30" height="30">Spaces</a>
+  <span><span data-l="es">Parte de la familia AI WorkStudio. Apache-2.0 con Commons Clause.</span><span data-l="en">Part of the AI WorkStudio family. Apache-2.0 with Commons Clause.</span></span>
   <div class="links"><a href="docs.html">Docs</a><a href="changelog.html"><span data-l="es">Novedades</span><span data-l="en">Changelog</span></a><a href="privacy.html"><span data-l="es">Privacidad</span><span data-l="en">Privacy</span></a><a href="llms.txt">llms.txt</a><a href="https://github.com/Lautaro005/Spaces">GitHub</a></div>
 </div></footer>
 <script src="assets/site.js"></script>

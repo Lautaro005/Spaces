@@ -1,11 +1,11 @@
 import { useMemo, useState } from "react";
-import { Play, Stop, ArrowSquareOut, MagnifyingGlass, Plus, ShieldWarning } from "@phosphor-icons/react";
+import { MagnifyingGlass, Play, Plus, ShieldWarning, Stop } from "@phosphor-icons/react";
 import { post, type SpaceSummary, type Status } from "../lib/api";
 import { t } from "../lib/i18n";
-import { Glyph, StatusChip, toast } from "../components/ui";
+import { Cartridge, plugged, SpaceIcon, State, toast } from "../components/ui";
 import { go } from "../lib/route";
 
-const TYPES: Record<string, string> = { static: "Estático", gradio: "Gradio", streamlit: "Streamlit", node: "Node", docker: "Docker", tool: "Herramienta" };
+const TYPES: Record<string, string> = { static: "Página web", gradio: "Gradio", streamlit: "Streamlit", node: "Node", docker: "Docker", tool: "Herramienta" };
 
 export function Gallery({ spaces, status, onNew, refresh }: { spaces: SpaceSummary[]; status: Status; onNew: () => void; refresh: () => void }) {
   const [q, setQ] = useState("");
@@ -34,30 +34,46 @@ export function Gallery({ spaces, status, onNew, refresh }: { spaces: SpaceSumma
     }
   };
 
+  const running = spaces.filter((s) => s.state.status === "running").length;
+  const count = [spaces.length === 1 ? t("1 en el estante") : t("{n} en el estante", { n: spaces.length }), running === 1 ? t("1 corriendo") : t("{n} corriendo", { n: running })].join(", ");
+  const free = (
+    <div className="slot">
+      <button className="free" onClick={onNew}>
+        <Plus size={20} />
+        {t("Nuevo space")}
+      </button>
+      <div className="plank">
+        <span className="state stopped">{t("Lugar libre")}</span>
+      </div>
+    </div>
+  );
+
   return (
     <div className="page">
       <div className="head">
         <div>
-          <div className="h1">{t("Tus spaces")}</div>
-          <p className="lead">{t("Mini apps que corren en tu compu, cada una en su carpeta y aislada del resto.")}</p>
+          <h1 className="h1">{t("Tus spaces")}</h1>
+          {spaces.length > 0 && <p className="lead">{count}.</p>}
         </div>
         <span className="spacer" />
         {spaces.length > 0 && (
-          <div className="row" style={{ width: 260 }}>
-            <MagnifyingGlass size={16} className="muted" />
-            <input className="input" placeholder={t("Buscar")} value={q} onChange={(e) => setQ(e.target.value)} />
+          <div className="search">
+            <MagnifyingGlass size={16} />
+            <input className="input" type="search" aria-label={t("Buscar")} placeholder={t("Buscar")} value={q} onChange={(e) => setQ(e.target.value)} />
           </div>
         )}
-        <button className="btn primary" onClick={onNew}>
-          <Plus size={16} weight="bold" />
-          {t("Nuevo space")}
-        </button>
+        {spaces.length > 0 && (
+          <button className="btn primary" onClick={onNew}>
+            <Plus size={16} />
+            {t("Nuevo space")}
+          </button>
+        )}
       </div>
 
       {status.sandbox.native_missing && (
-        <div className="banner clay">
-          <ShieldWarning size={20} weight="duotone" />
-          <span>
+        <div className="banner bad">
+          <ShieldWarning size={20} />
+          <span className="txt">
             {status.sandbox.native === "bubblewrap"
               ? t("Falta bubblewrap (bwrap) para aislar los spaces. Instalalo con el gestor de paquetes o elegí Docker en Ajustes.")
               : t("El aislamiento de este sistema no está disponible: elegí Docker en Ajustes.")}
@@ -67,8 +83,8 @@ export function Gallery({ spaces, status, onNew, refresh }: { spaces: SpaceSumma
 
       {pending.map((s) => (
         <div className="banner" key={s.slug}>
-          <ShieldWarning size={20} weight="duotone" />
-          <span>{t("«{name}» te pide un permiso.", { name: s.name })}</span>
+          <ShieldWarning size={20} />
+          <span className="txt">{t("«{name}» te pide un permiso.", { name: s.name })}</span>
           <button className="btn sm" onClick={() => go(`/s/${s.slug}/permissions`)}>
             {t("Revisar")}
           </button>
@@ -77,61 +93,65 @@ export function Gallery({ spaces, status, onNew, refresh }: { spaces: SpaceSumma
 
       {spaces.length === 0 ? (
         <div className="empty">
-          <img className="art" src="/logo.svg" alt="" />
-          <div className="h2">{t("Todavía no hay spaces")}</div>
-          <p className="muted" style={{ maxWidth: 460 }}>
-            {t("Creá uno con una plantilla, o pedíselo a tu IA: conectá Spaces en Ajustes → Usar con otra IA y decile «haceme un space que…».")}
-          </p>
-          <button className="btn primary" onClick={onNew}>
-            <Plus size={16} weight="bold" />
-            {t("Crear el primero")}
-          </button>
+          <div className="say">
+            <h2 className="h2">{t("El estante está vacío")}</h2>
+            <p>{t("Creá uno con una plantilla, o pedíselo a tu IA: conectá Spaces en Ajustes → Usar con otra IA y decile «haceme un space que…».")}</p>
+            <div className="row wrap">
+              <button className="btn primary" onClick={onNew}>
+                <Plus size={16} />
+                {t("Crear el primero")}
+              </button>
+              <button className="btn" onClick={() => go("/settings/connect")}>
+                {t("Conectar una IA")}
+              </button>
+            </div>
+          </div>
+          {free}
         </div>
+      ) : shown.length === 0 ? (
+        <p className="lead">{t("Ningún space coincide con «{q}».", { q: q.trim() })}</p>
       ) : (
-        <div className="grid">
+        <div className="shelves">
           {shown.map((s) => {
             const st = s.state.status;
-            const on = st === "running" || st === "starting" || st === "setup";
+            const on = plugged(st);
+            const name = s.name ?? s.slug;
             return (
-              <div key={s.slug} className="card space-card" onClick={() => go(`/s/${s.slug}`)}>
-                <div className="top">
-                  <Glyph icon={s.icon} type={s.type} />
-                  <div style={{ minWidth: 0, flex: 1 }}>
-                    <div className="name ellipsis">{s.name}</div>
-                    <div className="row" style={{ marginTop: 4, gap: 6 }}>
-                      <span className="chip">{t(TYPES[s.type] ?? s.type)}</span>
-                      <StatusChip status={st} />
-                    </div>
+              <div key={s.slug} className="slot">
+                <Cartridge on={on}>
+                  <button className="name" onClick={() => go(`/s/${s.slug}`)} title={name}>
+                    {name}
+                  </button>
+                  <div className={`desc${s.error ? " err-text" : ""}`}>{s.error || s.description || t("Sin descripción")}</div>
+                  <div className="kind">
+                    <SpaceIcon name={s.icon} size={16} />
+                    {t(TYPES[s.type] ?? s.type ?? "")}
+                    {s.pending > 0 && (
+                      <span className="ask">
+                        <ShieldWarning size={15} />
+                        {t("Permiso")}
+                      </span>
+                    )}
                   </div>
-                </div>
-                <div className="desc">{s.error ? <span className="err-text">{s.error}</span> : s.description || <span className="muted">{t("Sin descripción")}</span>}</div>
-                <div className="row" onClick={(e) => e.stopPropagation()}>
+                </Cartridge>
+                <div className="plank">
+                  <State status={st} />
                   {on ? (
-                    <button className="btn sm" disabled={busy[s.slug]} onClick={() => act(s, "stop")}>
+                    <button className="btn" disabled={busy[s.slug]} aria-label={`${t("Detener")}: ${name}`} onClick={() => act(s, "stop")}>
                       <Stop size={14} weight="fill" />
                       {t("Detener")}
                     </button>
                   ) : (
-                    <button className="btn sm olive" disabled={busy[s.slug]} onClick={() => act(s, "run")}>
+                    <button className="btn" disabled={busy[s.slug]} aria-label={`${s.type === "tool" ? t("Preparar") : t("Ejecutar")}: ${name}`} onClick={() => act(s, "run")}>
                       <Play size={14} weight="fill" />
                       {s.type === "tool" ? t("Preparar") : t("Ejecutar")}
                     </button>
                   )}
-                  <button className="btn sm ghost" onClick={() => go(`/s/${s.slug}`)}>
-                    <ArrowSquareOut size={14} />
-                    {t("Abrir")}
-                  </button>
-                  {s.pending > 0 && <span className="chip mustard">{t("Permiso")}</span>}
                 </div>
               </div>
             );
           })}
-          <button className="new-card" onClick={onNew}>
-            <span className="row">
-              <Plus size={18} />
-              {t("Nuevo space")}
-            </span>
-          </button>
+          {free}
         </div>
       )}
     </div>

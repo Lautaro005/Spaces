@@ -1,5 +1,4 @@
-import "@fontsource-variable/fraunces";
-import "@fontsource-variable/manrope";
+import "@fontsource-variable/archivo/wdth.css";
 import "@fontsource-variable/jetbrains-mono";
 import "./styles.css";
 import { createRoot } from "react-dom/client";

@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   Browser, SlidersHorizontal, ChartLine, FileJs, Cube, Wrench, Robot, Sparkle, ChatCircle, Image, MusicNote,
   Calculator, Table, Globe, Code, Lightning, Brain, Article, Camera, GameController, MapTrifold, Calendar,
@@ -23,24 +23,43 @@ export function SpaceIcon({ name, size = 22 }: { name: string; size?: number }) 
   return <I size={size} weight="duotone" />;
 }
 
-export function Glyph({ icon, type, lg }: { icon: string; type: string; lg?: boolean }) {
+/** A space's icon in a small frame; in the app's colour while the space is plugged in. */
+export function Glyph({ icon, on, small }: { icon: string; on?: boolean; small?: boolean }) {
   return (
-    <div className={`glyph t-${type}${lg ? " lg" : ""}`}>
-      <SpaceIcon name={icon} size={lg ? 26 : 22} />
+    <div className={`glyph${on ? " in" : ""}${small ? " sm" : ""}`}>
+      <SpaceIcon name={icon} size={small ? 17 : 22} />
     </div>
   );
 }
 
-export function Switch({ on, onChange, disabled }: { on: boolean; onChange: (v: boolean) => void; disabled?: boolean }) {
-  return <button className={`switch${on ? " on" : ""}`} role="switch" aria-checked={on} disabled={disabled} onClick={() => onChange(!on)} />;
+export function Switch({ on, onChange, disabled, label }: { on: boolean; onChange: (v: boolean) => void; disabled?: boolean; label: string }) {
+  return <button className={`switch${on ? " on" : ""}`} role="switch" aria-checked={on} aria-label={label} disabled={disabled} onClick={() => onChange(!on)} />;
 }
 
 export function Seg<T extends string>({ value, options, onChange }: { value: T; options: [T, string][]; onChange: (v: T) => void }) {
   return (
-    <div className="seg">
+    <div className="seg" role="group">
       {options.map(([v, label]) => (
-        <button key={v} className={v === value ? "on" : ""} onClick={() => onChange(v)}>
+        <button key={v} className={v === value ? "on" : ""} aria-pressed={v === value} onClick={() => onChange(v)}>
           {label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+export function Tabs<T extends string>({ value, options, onChange }: { value: T; options: [T, string, number?][]; onChange: (v: T) => void }) {
+  // On a phone the row scrolls: keep the chosen tab in view.
+  const row = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    row.current?.querySelector(".on")?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }, [value]);
+  return (
+    <div className="tabs" role="tablist" ref={row}>
+      {options.map(([v, label, n]) => (
+        <button key={v} role="tab" aria-selected={v === value} className={`tab${v === value ? " on" : ""}`} onClick={() => onChange(v)}>
+          {label}
+          {!!n && <span className="count">{n}</span>}
         </button>
       ))}
     </div>
@@ -49,13 +68,28 @@ export function Seg<T extends string>({ value, options, onChange }: { value: T; 
 
 const STATUS: Record<string, string> = { running: "Corriendo", starting: "Arrancando", setup: "Preparando", error: "Error", stopped: "Detenido" };
 
-export function StatusChip({ status }: { status: string }) {
-  const cls = status === "running" ? "olive" : status === "error" ? "clay" : status === "stopped" ? "" : "mustard";
+/** Is the cartridge in its slot? (It goes in as soon as the space starts.) */
+export const plugged = (status: string) => status === "running" || status === "starting" || status === "setup";
+
+export function State({ status }: { status: string }) {
   return (
-    <span className={`chip ${cls}`}>
+    <span className={`state ${status}`}>
       <span className={`dot ${status}`} />
       {t(STATUS[status] ?? status)}
     </span>
+  );
+}
+
+export function Cartridge({ on, className, children }: { on: boolean; className?: string; children: ReactNode }) {
+  return (
+    <div className={`cart${on ? " in" : ""}${className ? ` ${className}` : ""}`}>
+      <div className="grip" aria-hidden="true">
+        <i />
+        <i />
+        <i />
+      </div>
+      <div className="tag">{children}</div>
+    </div>
   );
 }
 
@@ -77,18 +111,41 @@ export function Toaster() {
     const id = setTimeout(() => setM(null), m.err ? 6000 : 2600);
     return () => clearTimeout(id);
   }, [m]);
-  return m ? <div className={`toast${m.err ? " err" : ""}`}>{m.text}</div> : null;
+  return (
+    <div className="toasts" role="status" aria-live="polite">
+      {m && <div className={`toast${m.err ? " err" : ""}`}>{m.text}</div>}
+    </div>
+  );
 }
 
 export function Dialog({ children, onClose, small }: { children: ReactNode; onClose: () => void; small?: boolean }) {
+  const box = useRef<HTMLDivElement>(null);
+  const close = useRef(onClose);
+  close.current = onClose;
   useEffect(() => {
-    const k = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    const before = document.activeElement as HTMLElement | null;
+    const items = () => [...(box.current?.querySelectorAll<HTMLElement>("button:not(:disabled), input, select, textarea, a[href]") ?? [])];
+    if (!box.current?.contains(document.activeElement)) items()[0]?.focus();
+    const k = (e: KeyboardEvent) => {
+      if (e.key === "Escape") return close.current();
+      if (e.key !== "Tab") return;
+      // The focus goes around inside the dialog.
+      const all = items();
+      const edge = e.shiftKey ? all[0] : all[all.length - 1];
+      if (document.activeElement === edge || !box.current?.contains(document.activeElement)) {
+        e.preventDefault();
+        (e.shiftKey ? all[all.length - 1] : all[0])?.focus();
+      }
+    };
     window.addEventListener("keydown", k);
-    return () => window.removeEventListener("keydown", k);
-  }, [onClose]);
+    return () => {
+      window.removeEventListener("keydown", k);
+      before?.focus?.();
+    };
+  }, []);
   return (
     <div className="overlay" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div className={`dialog${small ? " sm" : ""}`} role="dialog" aria-modal="true">
+      <div ref={box} className={`dialog${small ? " sm" : ""}`} role="dialog" aria-modal="true">
         {children}
       </div>
     </div>
@@ -143,6 +200,7 @@ export function CopyLine({ text, label }: { text: string; label?: string }) {
       <button
         className="icon-btn"
         title={t("Copiar")}
+        aria-label={t("Copiar")}
         onClick={() => {
           void navigator.clipboard?.writeText(text).then(() => {
             setDone(true);

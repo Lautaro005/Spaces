@@ -15,15 +15,15 @@ and let your agents build, test and use them over MCP. macOS, Windows and Linux.
 </p>
 
 <p align="center">
-<a href="https://github.com/Lautaro005/Spaces/releases/latest"><img alt="Release" src="https://img.shields.io/github/v/release/Lautaro005/Spaces?color=1c1917&label=release"></a>
+<a href="https://github.com/Lautaro005/Spaces/releases/latest"><img alt="Release" src="https://img.shields.io/github/v/release/Lautaro005/Spaces?color=111111&label=release"></a>
 <a href="https://github.com/Lautaro005/Spaces/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/Lautaro005/Spaces/actions/workflows/ci.yml/badge.svg"></a>
-<img alt="Platforms" src="https://img.shields.io/badge/macOS%20·%20Windows%20·%20Linux-1c1917">
-<a href="LICENSE"><img alt="License" src="https://img.shields.io/badge/license-Apache--2.0%20%2B%20Commons%20Clause-c2410c"></a>
+<img alt="Platforms" src="https://img.shields.io/badge/macOS%20·%20Windows%20·%20Linux-111111">
+<a href="LICENSE"><img alt="License" src="https://img.shields.io/badge/license-Apache--2.0%20%2B%20Commons%20Clause-f2549f"></a>
 </p>
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/space-dark.png">
-  <img alt="Spaces: a Gradio space running inside the app, isolated with bubblewrap and without internet" src="assets/space-light.png">
+  <img alt="Spaces: a Pomodoro space running inside the app, without internet" src="assets/space-light.png">
 </picture>
 
 ## Install
@@ -115,6 +115,7 @@ port to listen on.
 
 ```bash
 cd apps/desktop && npm ci && npm run build && cd ../..
+./preview.sh                         # app and landing in the browser, with sample spaces and its own data
 cargo run -p spaces -- serve        # the server with the built UI
 cd apps/desktop && npm run dev       # the UI with hot reload on :1450 (proxies /api to :47990)
 cargo test --workspace

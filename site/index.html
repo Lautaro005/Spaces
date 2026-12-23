@@ -3,116 +3,172 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Spaces — tus mini apps de IA, en tu compu</title>
-  <meta name="title-es" content="Spaces — tus mini apps de IA, en tu compu">
-  <meta name="title-en" content="Spaces — your AI mini apps, on your computer">
+  <title>Spaces: tus mini apps de IA, en tu compu</title>
+  <meta name="title-es" content="Spaces: tus mini apps de IA, en tu compu">
+  <meta name="title-en" content="Spaces: your AI mini apps, on your computer">
   <meta name="description" content="Spaces crea, guarda y corre mini apps hechas con IA en tu compu, cada una aislada en su carpeta, y deja que tus agentes las construyan y las usen por MCP. macOS, Windows y Linux.">
-  <meta property="og:title" content="Spaces — your AI mini apps, on your computer">
+  <meta property="og:title" content="Spaces: your AI mini apps, on your computer">
   <meta property="og:description" content="Create, keep and run small apps made with AI on your own computer, each isolated in its own folder.">
-  <meta property="og:image" content="https://lautaro005.github.io/Spaces/assets/gallery-light.png">
+  <meta property="og:image" content="https://lautaro005.github.io/Spaces/assets/og.png">
   <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
   <link rel="stylesheet" href="assets/site.css">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://lautaro005.github.io/Spaces/">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="preload" href="assets/fonts/archivo-latin-wdth-normal.woff2" as="font" type="font/woff2" crossorigin>
 </head>
 <body>
+<div class="hero">
 <nav class="nav"><div class="wrap">
-  <a class="brand" href="./"><img src="assets/logo.svg" alt="">Spaces</a>
-  <div class="nav-links"><a href="./#features"><span data-l="es">Qué hace</span><span data-l="en">Features</span></a><a href="docs.html">Docs</a><a href="changelog.html"><span data-l="es">Novedades</span><span data-l="en">Changelog</span></a><a href="https://github.com/Lautaro005/Spaces">GitHub</a></div>
-  <div class="nav-right"><div class="lang"><button data-set-lang="es">ES</button><button data-set-lang="en">EN</button></div><a class="btn primary sm" href="./#install"><span data-l="es">Instalar</span><span data-l="en">Install</span></a></div>
+  <a class="brand" href="./"><img src="assets/logo.svg" alt="" width="30" height="30">Spaces</a>
+  <div class="nav-links"><a href="#features"><span data-l="es">Funciones</span><span data-l="en">Features</span></a><a href="docs.html">Docs</a><a href="changelog.html"><span data-l="es">Novedades</span><span data-l="en">Changelog</span></a><a href="https://github.com/Lautaro005/Spaces">GitHub</a></div>
+  <div class="nav-right"><div class="lang"><button data-set-lang="es" aria-label="Español">ES</button><button data-set-lang="en" aria-label="English">EN</button></div><a class="btn" href="#install"><span data-l="es">Instalar</span><span data-l="en">Install</span></a></div>
 </div></nav>
+<header class="wrap top">
+  <h1><span data-l="es">Pedila.<br>Enchufala.</span><span data-l="en">Ask for it.<br>Plug it in.</span></h1>
+  <div>
+    <p class="say"><span data-l="es">Tu IA hace mini apps, las prueba y las guarda en tu compu. Cada una corre aislada en su carpeta.</span><span data-l="en">Your AI makes mini apps, tests them and keeps them on your computer. Each one runs isolated in its folder.</span></p>
+    <div class="install" data-install>
+      <div class="line"><span class="p" aria-hidden="true">$</span><code data-cmd>curl -fsSL https://raw.githubusercontent.com/Lautaro005/Spaces/main/install.sh | sh</code><button data-copy>Copiar</button></div>
+      <div class="os"><button data-os="unix">macOS, Linux</button><button data-os="win">Windows</button></div>
+      
+    </div>
+  </div>
+</header>
+<div class="rackwrap"><div class="wrap"><div class="rack" data-rack>
+    <button class="slot" aria-pressed="true"><span class="cart in first"><span class="tag"><b><span data-l="es">Pomodoro</span><span data-l="en">Pomodoro</span></b><small><span data-l="es">Página web</span><span data-l="en">Web page</span></small></span></span><span class="st"><i></i><span data-state></span></span></button>
+    <button class="slot" aria-pressed="false"><span class="cart" style="--c:#111;--grip:#fff"><span class="tag"><b><span data-l="es">Eco de voz</span><span data-l="en">Voice echo</span></b><small>Gradio</small></span></span><span class="st"><i></i><span data-state></span></span></button>
+    <button class="slot" aria-pressed="true"><span class="cart in first" style="--c:#ffd21f"><span class="tag"><b><span data-l="es">Gastos del mes</span><span data-l="en">Monthly spending</span></b><small>Streamlit</small></span></span><span class="st"><i></i><span data-state></span></span></button>
+    <button class="slot" aria-pressed="false"><span class="cart"><span class="tag"><b><span data-l="es">Recortar PDF</span><span data-l="en">Trim PDF</span></b><small><span data-l="es">Herramienta para agentes</span><span data-l="en">Tool for agents</span></small></span></span><span class="st"><i></i><span data-state></span></span></button>
+    <button class="slot" aria-pressed="false"><span class="cart" style="--c:#2f7bff"><span class="tag"><b><span data-l="es">Tablero</span><span data-l="en">Dashboard</span></b><small>Node</small></span></span><span class="st"><i></i><span data-state></span></span></button>
+</div></div></div>
+<div class="shelf"><div class="wrap bar"><b><span data-l="es">5 en el estante</span><span data-l="en">5 on the shelf</span></b><span data-running aria-live="polite"><span data-l="es">2 corriendo</span><span data-l="en">2 running</span></span><a class="btn pink" href="#ask"><span data-l="es">Nuevo space</span><span data-l="en">New space</span></a></div></div>
+</div>
 
-<header class="hero"><div class="wrap">
-  <span class="eyebrow"><span data-l="es">Nuevo · Spaces 0.1</span><span data-l="en">New · Spaces 0.1</span></span>
-  <h1><span data-l="es">Tus mini apps de IA, <em>en tu compu</em>.</span><span data-l="en">Your AI mini apps, <em>on your computer</em>.</span></h1>
-  <p class="lead"><span data-l="es">Como Hugging Face Spaces, pero local: creá, guardá y corré apps chicas hechas con IA, cada una aislada en su carpeta, y dejá que tus agentes las construyan, las prueben y las usen.</span><span data-l="en">Like Hugging Face Spaces, but local: create, keep and run small apps made with AI, each isolated in its own folder, and let your agents build, test and use them.</span></p>
-  <div id="install"><div class="install" data-install>
-  <div class="tabs"><button data-os="unix">macOS · Linux</button><button data-os="win">Windows</button></div>
-  <div class="line"><span class="p">$</span><code data-cmd></code><button data-copy>Copy</button></div>
-  <div class="note" data-note></div>
-</div>
-</div>
-  <p class="muted" style="margin-top:12px;font-size:14px"><span data-version>v0.1.2</span> · <a data-download href="https://github.com/Lautaro005/Spaces/releases/latest"><span data-l="es">Descargas</span><span data-l="en">Downloads</span></a> · macOS · Windows · Linux</p>
-  <picture class="shot">
-    <source media="(prefers-color-scheme: dark)" srcset="assets/shot-dark.png">
-    <img src="assets/shot-light.png" alt="Spaces" width="2560" height="1600">
-  </picture>
-</div></header>
+<main>
+<section class="wrap build" id="ask" data-build data-step="4"><div class="cols">
+  <div class="stage" aria-hidden="true">
+    <div class="cart"><div class="tag">
+      <div class="face f1"><b><span data-l="es">Una receta que se vuelve lista de compras</span><span data-l="en">A recipe that turns into a shopping list</span></b></div>
+      <div class="face f2"><pre data-l="es">def lista(receta):
+  return chat(
+    "Pasá esto a lista",
+    receta)
+
+gr.Interface(lista,
+  "text", "text")</pre><pre data-l="en">def to_list(recipe):
+  return chat(
+    "Turn this into a list",
+    recipe)
+
+gr.Interface(to_list,
+  "text", "text")</pre></div>
+      <div class="face f3"><b><span data-l="es">Receta a lista</span><span data-l="en">Recipe to list</span></b><small>Gradio</small><small class="check"><span data-l="es">Probada, sin errores</span><span data-l="en">Tested, no errors</span></small></div>
+    </div></div>
+    <div class="plank"><span data-off><span data-l="es">Lugar libre</span><span data-l="en">Free slot</span></span><span data-on><span data-l="es">Corriendo</span><span data-l="en">Running</span></span></div>
+  </div>
+  <div>
+    <div class="step"><h2><span data-l="es">La pedís con tus palabras.</span><span data-l="en">You ask in your own words.</span></h2><p><span data-l="es">Desde Claude, Codex, Cursor o AI WorkStudio: «Haceme un space que convierta una receta en lista de compras, con mi modelo local».</span><span data-l="en">From Claude, Codex, Cursor or AI WorkStudio: “Make me a space that turns a recipe into a shopping list, with my local model”.</span></p></div>
+    <div class="step"><h2><span data-l="es">Tu IA la escribe.</span><span data-l="en">Your AI writes it.</span></h2><p><span data-l="es">Arranca de una plantilla que funciona y guarda el código en una carpeta propia. Nada se mezcla con tus archivos.</span><span data-l="en">It starts from a template that works and keeps the code in a folder of its own. Nothing mixes with your files.</span></p><p class="calls">create_space, write_file</p></div>
+    <div class="step"><h2><span data-l="es">La prueba y la arregla.</span><span data-l="en">It tests it and fixes it.</span></h2><p><span data-l="es">Abre la página como la abriría una persona, lee los errores y corrige hasta que anda.</span><span data-l="en">It opens the page like a person would, reads the errors and fixes them until it works.</span></p><p class="calls">run_space, check_space</p></div>
+    <div class="step"><h2><span data-l="es">Vos la enchufás.</span><span data-l="en">You plug it in.</span></h2><p><span data-l="es">Un clic y corre en tu compu. Otro clic y se detiene. Queda en el estante para cuando la necesites.</span><span data-l="en">One click and it runs on your computer. Another and it stops. It stays on the shelf for when you need it.</span></p></div>
+  </div>
+</div></section>
 
 <section class="block" id="features"><div class="wrap">
-  <div class="kicker"><span data-l="es">Qué hace</span><span data-l="en">What it does</span></div>
-  <h2 class="title"><span data-l="es">Una galería de apps que hizo tu IA, sin riesgo para el resto de tu compu.</span><span data-l="en">A gallery of apps your AI made, without risk to the rest of your computer.</span></h2>
-  <p class="sub"><span data-l="es">Abrilas, ejecutalas y detenelas con un clic. Mirá el registro, editá sus archivos y decidí qué permisos tienen.</span><span data-l="en">Open, run and stop them with a click. See their log, edit their files and decide what they may do.</span></p>
-  <div class="cards"><div class="card"><div class="ico "><svg viewBox="0 0 256 256"><path fill="currentColor" d="M216 72h-84.7L104 44.7A15.9 15.9 0 0 0 92.7 40H40a16 16 0 0 0-16 16v144.6A15.4 15.4 0 0 0 39.4 216h177.5a15.2 15.2 0 0 0 15.1-15.1V88a16 16 0 0 0-16-16Z"/></svg></div><h3><span data-l="es">Tu carpeta, tus apps</span><span data-l="en">Your folder, your apps</span></h3><p><span data-l="es">Cada space es una subcarpeta con su código, un README y un <code>space.json</code>. Se guardan, se abren cuando quieras y son tuyos.</span><span data-l="en">Each space is a subfolder with its code, a README and a <code>space.json</code>. Keep them, open them whenever you want; they are yours.</span></p></div><div class="card"><div class="ico o"><svg viewBox="0 0 256 256"><path fill="currentColor" d="M208 40H48a16 16 0 0 0-16 16v56c0 52.7 25.5 84.6 46.9 102.1 23 18.8 45.9 25.2 46.9 25.5a8 8 0 0 0 4.2 0c1-.3 23.9-6.7 46.9-25.5C198.5 196.6 224 164.7 224 112V56a16 16 0 0 0-16-16Zm-34.3 69.7-56 56a8 8 0 0 1-11.4 0l-24-24a8 8 0 0 1 11.4-11.4l18.3 18.4 50.3-50.4a8 8 0 0 1 11.4 11.4Z"/></svg></div><h3><span data-l="es">Aislado de verdad</span><span data-l="en">Truly isolated</span></h3><p><span data-l="es">Un space solo ve su carpeta y no tiene internet: sandbox de macOS, bubblewrap en Linux, AppContainer en Windows o Docker. Internet, Docker y borrar piden tu OK.</span><span data-l="en">A space only sees its folder and has no internet: the macOS sandbox, bubblewrap on Linux, an AppContainer on Windows, or Docker. Internet, Docker and deleting need your OK.</span></p></div><div class="card"><div class="ico m"><svg viewBox="0 0 256 256"><path fill="currentColor" d="M248 124a56.1 56.1 0 0 0-32-50.6V72a48 48 0 0 0-88-26.5A48 48 0 0 0 40 72v1.4a56 56 0 0 0 0 101.2V176a48 48 0 0 0 88 26.5 48 48 0 0 0 88-26.5v-1.4a56.1 56.1 0 0 0 32-50.6ZM88 208a32 32 0 0 1-31.8-28.4A55.4 55.4 0 0 0 64 180h8a8 8 0 0 0 0-16h-8a40 40 0 0 1-13.3-77.7 8 8 0 0 0 5.3-7.5V72a32 32 0 0 1 64 0v68.3A47.7 47.7 0 0 0 88 128a8 8 0 0 0 0 16 32 32 0 0 1 0 64Zm104-44h-8a8 8 0 0 0 0 16h8a55.4 55.4 0 0 0 7.8-.4A32 32 0 1 1 168 144a8 8 0 0 0 0-16 47.7 47.7 0 0 0-32 12.3V72a32 32 0 0 1 64 0v6.8a8 8 0 0 0 5.3 7.5A40 40 0 0 1 192 164Z"/></svg></div><h3><span data-l="es">Tus modelos, sin claves</span><span data-l="en">Your models, no keys</span></h3><p><span data-l="es">Los mismos que AI WorkStudio: Claude Code, Codex, Gemini, Ollama, llama.cpp y agentes de OpenCue, por una API local con un token por space.</span><span data-l="en">The same as AI WorkStudio: Claude Code, Codex, Gemini, Ollama, llama.cpp and OpenCue agents, through a local API with a token per space.</span></p></div><div class="card"><div class="ico m"><svg viewBox="0 0 256 256"><path fill="currentColor" d="M237.7 18.3a8 8 0 0 0-11.4 0l-52.4 52.4-5.4-5.4a24 24 0 0 0-33.9 0l-22.6 22.6-6.3-6.3a8 8 0 0 0-11.4 11.4l6.3 6.3-28.7 28.7a24 24 0 0 0 0 33.9l5.4 5.4-52.4 52.4a8 8 0 0 0 11.4 11.4l52.4-52.4 5.4 5.4a24 24 0 0 0 33.9 0l28.7-28.7 6.3 6.3a8 8 0 0 0 11.4-11.4l-6.3-6.3 22.6-22.6a24 24 0 0 0 0-33.9l-5.4-5.4 52.4-52.4a8 8 0 0 0 0-11.4Z"/></svg></div><h3><span data-l="es">Tu IA los crea por MCP</span><span data-l="en">Your AI builds them over MCP</span></h3><p><span data-l="es">Crear, editar, ejecutar, probar la página como un usuario, leer el registro y usar modelos. Local con <code>spaces mcp</code> o por URL.</span><span data-l="en">Create, edit, run, test the page like a user, read the log and use models. Locally with <code>spaces mcp</code> or by URL.</span></p></div><div class="card"><div class="ico "><svg viewBox="0 0 256 256"><path fill="currentColor" d="M104 104h48v48h-48Zm136 48a8 8 0 0 1-8 8h-16v40a16 16 0 0 1-16 16h-40v16a8 8 0 0 1-16 0v-16h-32v16a8 8 0 0 1-16 0v-16H56a16 16 0 0 1-16-16v-40H24a8 8 0 0 1 0-16h16v-32H24a8 8 0 0 1 0-16h16V56a16 16 0 0 1 16-16h40V24a8 8 0 0 1 16 0v16h32V24a8 8 0 0 1 16 0v16h40a16 16 0 0 1 16 16v40h16a8 8 0 0 1 0 16h-16v32h16a8 8 0 0 1 8 8Zm-72-56a8 8 0 0 0-8-8H96a8 8 0 0 0-8 8v64a8 8 0 0 0 8 8h64a8 8 0 0 0 8-8Z"/></svg></div><h3><span data-l="es">Herramientas para agentes</span><span data-l="en">Tools for agents</span></h3><p><span data-l="es">Un space de tipo <code>tool</code> no tiene interfaz: sus funciones aparecen en el MCP como <code>&lt;space&gt;__&lt;tool&gt;</code> para cualquier IA.</span><span data-l="en">A <code>tool</code> space has no interface: its functions show up in the MCP as <code>&lt;space&gt;__&lt;tool&gt;</code> for any AI.</span></p></div><div class="card"><div class="ico o"><svg viewBox="0 0 256 256"><path fill="currentColor" d="M128 24a104 104 0 1 0 104 104A104.2 104.2 0 0 0 128 24Zm45.7 85.7-56 56a8 8 0 0 1-11.4 0l-24-24a8 8 0 0 1 11.4-11.4l18.3 18.4 50.3-50.4a8 8 0 0 1 11.4 11.4Z"/></svg></div><h3><span data-l="es">Parte de la familia</span><span data-l="en">Part of the family</span></h3><p><span data-l="es">Vive dentro de AI WorkStudio (catálogo y MCP conjunto) junto a brain, OpenBlocks, Lumina y OpenCue, con la misma paleta.</span><span data-l="en">Lives inside AI WorkStudio (catalog and shared MCP) next to brain, OpenBlocks, Lumina and OpenCue, with the same palette.</span></p></div></div>
+  <div class="head2"><h2><span data-l="es">Todo lo que hizo tu IA, en un estante.</span><span data-l="en">Everything your AI made, on one shelf.</span></h2><p><span data-l="es">Como Hugging Face Spaces, pero en tu compu. Si está enchufada, está corriendo.</span><span data-l="en">Like Hugging Face Spaces, but on your computer. If it's plugged in, it's running.</span></p></div>
+  <div data-l="es"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/shot-dark.png"><img class="shot" loading="lazy" src="assets/shot-light.png" alt="La app Spaces: cinco spaces en el estante, uno corriendo" width="2880" height="1800"></picture></div>
+  <div data-l="en"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/shot-dark-en.png"><img class="shot" loading="lazy" src="assets/shot-light-en.png" alt="The Spaces app: five spaces on the shelf, one running" width="2880" height="1800"></picture></div>
+  <dl class="facts">
+    <div><dt><span data-l="es">Tu carpeta, tus apps</span><span data-l="en">Your folder, your apps</span></dt><dd><span data-l="es">Cada space es una subcarpeta con su código, un README y un <code>space.json</code>. Los abrís cuando querés y son tuyos.</span><span data-l="en">Each space is a subfolder with its code, a README and a <code>space.json</code>. Open them whenever you want; they are yours.</span></dd></div>
+    <div><dt><span data-l="es">Aislado de verdad</span><span data-l="en">Truly isolated</span></dt><dd><span data-l="es">Un space solo ve su carpeta y no tiene internet: sandbox de macOS, bubblewrap en Linux, AppContainer en Windows o Docker.</span><span data-l="en">A space only sees its folder and has no internet: the macOS sandbox, bubblewrap on Linux, an AppContainer on Windows, or Docker.</span></dd></div>
+    <div><dt><span data-l="es">Los permisos los das vos</span><span data-l="en">You give the permissions</span></dt><dd><span data-l="es">Internet, Docker y borrar piden tu OK. En Ajustes, Permisos ves todo junto: qué puede cada space y qué carpetas usa la app.</span><span data-l="en">Internet, Docker and deleting need your OK. Settings, Permissions shows it all in one place: what each space can do and which folders the app uses.</span></dd></div>
+    <div><dt><span data-l="es">Registro y archivos a la vista</span><span data-l="en">Log and files in plain sight</span></dt><dd><span data-l="es">Mirá qué está haciendo cada uno, editá sus archivos, subí los tuyos y volvé a correrlo.</span><span data-l="en">See what each one is doing, edit its files, upload yours and run it again.</span></dd></div>
+    <div><dt><span data-l="es">Tu IA los maneja por MCP</span><span data-l="en">Your AI runs them over MCP</span></dt><dd><span data-l="es">Crear, editar, ejecutar, probar la página como un usuario, leer el registro y usar modelos.</span><span data-l="en">Create, edit, run, test the page like a user, read the log and use models.</span></dd></div>
+    <div><dt><span data-l="es">Herramientas para agentes</span><span data-l="en">Tools for agents</span></dt><dd><span data-l="es">Un space de tipo <code>tool</code> no tiene interfaz: sus funciones aparecen en el MCP como <code>&lt;space&gt;__&lt;tool&gt;</code> para cualquier IA.</span><span data-l="en">A <code>tool</code> space has no interface: its functions show up in the MCP as <code>&lt;space&gt;__&lt;tool&gt;</code> for any AI.</span></dd></div>
+  </dl>
 </div></section>
 
-<section class="block alt"><div class="wrap">
-  <div class="kicker"><span data-l="es">Seis tipos</span><span data-l="en">Six kinds</span></div>
-  <h2 class="title"><span data-l="es">De una página estática a un contenedor.</span><span data-l="en">From a static page to a container.</span></h2>
-  <p class="sub"><span data-l="es">Cada tipo arranca de una plantilla que funciona; Spaces sabe cómo prepararlo (uv, npm, Docker) y cómo correrlo.</span><span data-l="en">Each kind starts from a template that works; Spaces knows how to prepare it (uv, npm, Docker) and how to run it.</span></p>
-  <div class="types"><div class="type"><code>static</code><b>Static</b><span data-l="es">HTML, CSS y JS servidos por Spaces. Nada que instalar.</span><span data-l="en">HTML, CSS and JS served by Spaces. Nothing to install.</span></div><div class="type"><code>gradio</code><b>Gradio</b><span data-l="es">Formularios, chat, imágenes y audio en Python.</span><span data-l="en">Forms, chat, images and audio in Python.</span></div><div class="type"><code>streamlit</code><b>Streamlit</b><span data-l="es">Tableros y herramientas de datos en Python.</span><span data-l="en">Dashboards and data tools in Python.</span></div><div class="type"><code>node</code><b>Node</b><span data-l="es">Un servidor Express con página y API.</span><span data-l="en">An Express server with a page and an API.</span></div><div class="type"><code>docker</code><b>Docker</b><span data-l="es">Lo que entre en un contenedor, con tu permiso.</span><span data-l="en">Anything that fits in a container, with your OK.</span></div><div class="type"><code>tool</code><b>Tool</b><span data-l="es">Funciones sin interfaz que llama una IA.</span><span data-l="en">Functions without an interface that an AI calls.</span></div></div>
-</div></section>
+<section class="wrap" id="kinds">
+  <div class="head2"><h2><span data-l="es">Seis tipos de cartucho.</span><span data-l="en">Six kinds of cartridge.</span></h2><p><span data-l="es">Cada uno arranca de una plantilla que funciona. Spaces sabe cómo prepararlo y cómo correrlo.</span><span data-l="en">Each one starts from a template that works. Spaces knows how to set it up and how to run it.</span></p></div>
+  <ul class="kinds">
+    <li><b><span data-l="es">Página web</span><span data-l="en">Web page</span></b><span><span data-l="es">HTML, CSS y JS servidos por Spaces.</span><span data-l="en">HTML, CSS and JS served by Spaces.</span></span><span class="need"><span data-l="es">Nada que instalar</span><span data-l="en">Nothing to install</span></span></li>
+    <li><b>Gradio</b><span><span data-l="es">Formularios, chat, imágenes y audio en Python.</span><span data-l="en">Forms, chat, images and audio in Python.</span></span><span class="need"><span data-l="es">Usa uv</span><span data-l="en">Uses uv</span></span></li>
+    <li><b>Streamlit</b><span><span data-l="es">Tableros y herramientas de datos en Python.</span><span data-l="en">Dashboards and data tools in Python.</span></span><span class="need"><span data-l="es">Usa uv</span><span data-l="en">Uses uv</span></span></li>
+    <li><b>Node</b><span><span data-l="es">Un servidor Express con página y API.</span><span data-l="en">An Express server with a page and an API.</span></span><span class="need"><span data-l="es">Usa Node.js</span><span data-l="en">Uses Node.js</span></span></li>
+    <li><b>Docker</b><span><span data-l="es">Lo que entre en un contenedor, con tu permiso.</span><span data-l="en">Anything that fits in a container, with your OK.</span></span><span class="need"><span data-l="es">Usa Docker</span><span data-l="en">Uses Docker</span></span></li>
+    <li><b><span data-l="es">Herramienta</span><span data-l="en">Tool</span></b><span><span data-l="es">Funciones sin interfaz que llama una IA.</span><span data-l="en">Functions without an interface that an AI calls.</span></span><span class="need"><span data-l="es">Usa uv</span><span data-l="en">Uses uv</span></span></li>
+  </ul>
+</section>
 
-<section class="block"><div class="wrap split">
-  <div>
-    <div class="kicker">MCP</div>
-    <h2 class="title"><span data-l="es">Pedíselo a tu IA.</span><span data-l="en">Ask your AI.</span></h2>
-    <p class="sub"><span data-l="es">Conectá Spaces a Claude, Codex, Cursor o AI WorkStudio y decile «haceme un space que…». Lo crea, lo corre, abre la página como un usuario para ver si anda, y lo arregla.</span><span data-l="en">Connect Spaces to Claude, Codex, Cursor or AI WorkStudio and say "make me a space that…". It creates it, runs it, opens the page like a user to check it works, and fixes it.</span></p>
-    <ul class="checks">
-      <li><span data-l="es">Local por stdio con <code>spaces mcp</code></span><span data-l="en">Locally over stdio with <code>spaces mcp</code></span></li>
-      <li><span data-l="es">Por URL con Tailscale Funnel, ngrok o Cloudflare, con token secreto</span><span data-l="en">By URL through Tailscale Funnel, ngrok or Cloudflare, with a secret token</span></li>
-      <li><span data-l="es">Una IA solo pide permisos: los aprobás vos en la app</span><span data-l="en">An AI can only ask for permissions: you approve them in the app</span></li>
-    </ul>
+<section class="block dark gap" id="mcp"><div class="wrap">
+  <div class="pair">
+    <div><h2><span data-l="es">Conectá la IA que ya usás.</span><span data-l="en">Connect the AI you already use.</span></h2>
+      <p><span data-l="es">Spaces es un servidor MCP. Con eso, tu IA crea, corre y arregla spaces sin que copies y pegues nada.</span><span data-l="en">Spaces is an MCP server. With that, your AI creates, runs and fixes spaces without you copying and pasting anything.</span></p>
+      <ul><li><span data-l="es">En tu compu, por stdio, con <code>spaces mcp</code>.</span><span data-l="en">On your computer, over stdio, with <code>spaces mcp</code>.</span></li><li><span data-l="es">Por URL con Tailscale Funnel, ngrok o Cloudflare, con token secreto.</span><span data-l="en">By URL through Tailscale Funnel, ngrok or Cloudflare, with a secret token.</span></li><li><span data-l="es">Una IA solo pide permisos: los aprobás vos en la app.</span><span data-l="en">An AI can only ask for permissions: you approve them in the app.</span></li></ul></div>
+    <div class="term">{
+  "mcpServers": {
+    "spaces": {
+      "command": <span class="o">"spaces"</span>,
+      "args": ["mcp"]
+    }
+  }
+}</div>
   </div>
-<div class="term"><span class="c"># ~/.claude.json, claude_desktop_config.json…</span>
-{ <span class="k">"mcpServers"</span>: {
-    <span class="k">"spaces"</span>: { <span class="k">"command"</span>: <span class="s">"spaces"</span>, <span class="k">"args"</span>: [<span class="s">"mcp"</span>] }
-} }
+  <div class="pair">
+    <div class="term"><span class="c">// space.json</span>
+"models": <span class="o">["ollama:*", "llamacpp:*"]</span>,
+"permissions": { "network": false }
 
-<span class="c"># then, in your chat</span>
-<span class="o">›</span> make me a space that turns a recipe
-  into a shopping list, with my local model
-
-<span class="c">  create_space · write_file · run_space</span>
-<span class="c">  check_space  → </span><span class="s">ok, 0 errors</span></div>
-</div></section>
-
-<section class="block alt"><div class="wrap split">
-<div class="term"><span class="c">// space.json</span>
-{
-  <span class="k">"name"</span>: <span class="s">"Recipe to list"</span>,
-  <span class="k">"type"</span>: <span class="s">"gradio"</span>,
-  <span class="k">"run"</span>: { <span class="k">"port"</span>: <span class="o">48120</span> },
-  <span class="k">"models"</span>: [<span class="s">"ollama:*"</span>, <span class="s">"llamacpp:*"</span>],
-  <span class="k">"permissions"</span>: { <span class="k">"network"</span>: <span class="o">false</span> }
-}
-
-<span class="c"># inside the space</span>
-OPENAI_BASE_URL=<span class="s">http://127.0.0.1:47992/v1</span>
-OPENAI_API_KEY=<span class="s">sp-…  (only this space, only these models)</span></div>
-  <div>
-    <div class="kicker"><span data-l="es">Modelos</span><span data-l="en">Models</span></div>
-    <h2 class="title"><span data-l="es">Tus modelos adentro, tus claves afuera.</span><span data-l="en">Your models inside, your keys outside.</span></h2>
-    <p class="sub"><span data-l="es">Un space habla con los modelos por la API local de Spaces, compatible con OpenAI. Solo puede usar los que su <code>space.json</code> nombra, y nunca ve una clave.</span><span data-l="en">A space talks to models through Spaces' local, OpenAI-compatible API. It can only use the ones its <code>space.json</code> names, and never sees a key.</span></p>
-    <div class="family"><span>Claude Code</span><span>Codex</span><span>Gemini CLI</span><span>Ollama</span><span>llama.cpp</span><span>OpenCue</span></div>
+<span class="c"># <span data-l="es">adentro del space</span><span data-l="en">inside the space</span></span>
+OPENAI_BASE_URL=http://127.0.0.1:47992/v1
+OPENAI_API_KEY=sp-…  <span class="c"><span data-l="es">solo este space, solo estos modelos</span><span data-l="en">only this space, only these models</span></span></div>
+    <div><h2><span data-l="es">Tus modelos adentro, tus claves afuera.</span><span data-l="en">Your models inside, your keys outside.</span></h2>
+      <p><span data-l="es">Un space habla con los modelos por una API local compatible con OpenAI. Solo usa los que nombra su <code>space.json</code> y nunca ve una clave.</span><span data-l="en">A space talks to models through a local, OpenAI-compatible API. It only uses the ones its <code>space.json</code> names, and never sees a key.</span></p>
+      <ul class="names"><li>Claude Code</li><li>Codex</li><li>Gemini CLI</li><li>Ollama</li><li>llama.cpp</li><li>OpenCue</li></ul></div>
   </div>
 </div></section>
 
-<section class="final"><div class="wrap">
-  <div class="kicker"><span data-l="es">Instalar</span><span data-l="en">Install</span></div>
-  <h2 class="title"><span data-l="es">Una línea y listo.</span><span data-l="en">One line and you're set.</span></h2>
-  <p class="sub" style="margin:0 auto"><span data-l="es">Instala la app y el comando <code>spaces</code>. Cada descarga se verifica con su SHA256. En Linux, instalá también <code>bubblewrap</code>.</span><span data-l="en">Installs the app and the <code>spaces</code> command. Every download is checked against its SHA256. On Linux, also install <code>bubblewrap</code>.</span></p>
-  <div class="install" data-install>
-  <div class="tabs"><button data-os="unix">macOS · Linux</button><button data-os="win">Windows</button></div>
-  <div class="line"><span class="p">$</span><code data-cmd></code><button data-copy>Copy</button></div>
-  <div class="note" data-note></div>
-</div>
+<section class="block" id="family"><div class="wrap">
+  <div class="head2"><h2><span data-l="es">Mejor con la familia.</span><span data-l="en">Better with the family.</span></h2><p><span data-l="es">Spaces anda solo. Con las otras apps de AI WorkStudio, una sola conexión le da todo a tu IA.</span><span data-l="en">Spaces works on its own. With the other AI WorkStudio apps, one connection gives your AI everything.</span></p></div>
+  <ul class="fam">
+    <li><img src="assets/family/workstudio.svg" alt="" width="52" height="52" loading="lazy"><b>AI WorkStudio</b><span data-l="es">Abre Spaces y junta su MCP con el de las demás.</span><span data-l="en">Opens Spaces and joins its MCP with the others'.</span></li>
+    <li><img src="assets/family/brain.svg" alt="" width="52" height="52" loading="lazy"><b>brain</b><span data-l="es">Lo que tu IA sabe de vos y de tus proyectos.</span><span data-l="en">What your AI knows about you and your projects.</span></li>
+    <li><img src="assets/family/openblocks.svg" alt="" width="52" height="52" loading="lazy"><b>OpenBlocks</b><span data-l="es">Tus notas y páginas, en Markdown.</span><span data-l="en">Your notes and pages, in Markdown.</span></li>
+    <li><img src="assets/family/lumina.svg" alt="" width="52" height="52" loading="lazy"><b>Lumina</b><span data-l="es">Tus reuniones y archivos, para buscar en ellos.</span><span data-l="en">Your meetings and files, ready to search.</span></li>
+    <li><img src="assets/family/opencue.svg" alt="" width="52" height="52" loading="lazy"><b>OpenCue</b><span data-l="es">Tus agentes, que también sirven de modelo en un space.</span><span data-l="en">Your agents, which a space can also use as a model.</span></li>
+  </ul>
+</div></section>
 
+<section class="wrap" id="questions"><div class="faq">
+  <h2><span data-l="es">Preguntas</span><span data-l="en">Questions</span></h2>
+  <div>
+    <details><summary><span data-l="es">¿Una app hecha por IA puede romper algo?</span><span data-l="en">Can an app made by AI break something?</span></summary><p><span data-l="es">Cada space corre encerrado: escribe solo en su carpeta, no lee tus archivos personales y no sale a internet si no lo dejás.</span><span data-l="en">Each space runs locked in: it writes only in its folder, can't read your personal files and doesn't reach the internet unless you let it.</span></p></details>
+    <details><summary><span data-l="es">¿Necesito una clave de API?</span><span data-l="en">Do I need an API key?</span></summary><p><span data-l="es">No. Spaces usa los modelos que ya tenés: las cuentas de Claude Code, Codex y Gemini CLI, los agentes de OpenCue, y los locales de Ollama y llama.cpp.</span><span data-l="en">No. Spaces uses the models you already have: your Claude Code, Codex and Gemini CLI accounts, OpenCue agents, and local ones from Ollama and llama.cpp.</span></p></details>
+    <details><summary><span data-l="es">¿Por qué macOS me pide permiso para una carpeta?</span><span data-l="en">Why does macOS ask me about a folder?</span></summary><p><span data-l="es">Porque tus spaces están en Escritorio, Documentos o Descargas. macOS puede volver a preguntar cuando actualizás la app. En Ajustes, Permisos podés mover la carpeta a tu carpeta personal, donde no pregunta.</span><span data-l="en">Because your spaces are in Desktop, Documents or Downloads. macOS may ask again when you update the app. In Settings, Permissions you can move the folder to your home folder, where it doesn't ask.</span></p></details>
+    <details><summary><span data-l="es">¿Puedo usarlo desde Claude.ai o ChatGPT?</span><span data-l="en">Can I use it from Claude.ai or ChatGPT?</span></summary><p><span data-l="es">Sí, por URL: Spaces publica su MCP con Tailscale Funnel, ngrok o Cloudflare y un token secreto. Viene apagado, y al prenderlo empieza en solo lectura.</span><span data-l="en">Yes, by URL: Spaces publishes its MCP through Tailscale Funnel, ngrok or Cloudflare with a secret token. It is off by default, and starts read-only when you turn it on.</span></p></details>
+    <details><summary><span data-l="es">¿Cuánto cuesta?</span><span data-l="en">What does it cost?</span></summary><p><span data-l="es">Nada. El código está a la vista, con licencia Apache-2.0 y Commons Clause: podés usarlo y modificarlo, no venderlo.</span><span data-l="en">Nothing. The code is in plain sight, under Apache-2.0 with the Commons Clause: you can use and change it, not sell it.</span></p></details>
+  </div>
+</div></section>
+</main>
+
+<section class="end" id="install"><div class="wrap">
+  <h2><span data-l="es">Una línea y listo.</span><span data-l="en">One line and done.</span></h2>
+  <div>
+    <p><span data-l="es">Instala la app y el comando <code>spaces</code>. Cada descarga se verifica con su SHA256. En Linux, instalá también <code>bubblewrap</code>.</span><span data-l="en">Installs the app and the <code>spaces</code> command. Every download is checked against its SHA256. On Linux, also install <code>bubblewrap</code>.</span></p>
+    <div class="install" data-install>
+      <div class="line"><span class="p" aria-hidden="true">$</span><code data-cmd>curl -fsSL https://raw.githubusercontent.com/Lautaro005/Spaces/main/install.sh | sh</code><button data-copy>Copiar</button></div>
+      <div class="os"><button data-os="unix">macOS, Linux</button><button data-os="win">Windows</button></div>
+      <div class="note" data-note></div>
+    </div>
+    <p class="dl"><a data-download href="https://github.com/Lautaro005/Spaces/releases/latest"><span data-l="es">Descargas para macOS, Windows y Linux</span><span data-l="en">Downloads for macOS, Windows and Linux</span></a></p>
+  </div>
 </div></section>
 <footer><div class="wrap foot">
-  <a class="brand" href="./"><img src="assets/logo.svg" alt="">Spaces</a>
-  <span><span data-l="es">Parte de la familia AI WorkStudio · Apache-2.0 con Commons Clause</span><span data-l="en">Part of the AI WorkStudio family · Apache-2.0 with Commons Clause</span></span>
+  <a class="brand" href="./"><img src="assets/logo.svg" alt="" width="30" height="30">Spaces</a>
+  <span><span data-l="es">Parte de la familia AI WorkStudio. Apache-2.0 con Commons Clause.</span><span data-l="en">Part of the AI WorkStudio family. Apache-2.0 with Commons Clause.</span></span>
   <div class="links"><a href="docs.html">Docs</a><a href="changelog.html"><span data-l="es">Novedades</span><span data-l="en">Changelog</span></a><a href="privacy.html"><span data-l="es">Privacidad</span><span data-l="en">Privacy</span></a><a href="llms.txt">llms.txt</a><a href="https://github.com/Lautaro005/Spaces">GitHub</a></div>
 </div></footer>
 <script src="assets/site.js"></script>
-
 </body>
 </html>

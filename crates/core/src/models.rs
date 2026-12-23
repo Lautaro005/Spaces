@@ -58,13 +58,17 @@ fn quick() -> reqwest::Client {
         .unwrap_or_default()
 }
 
-/// WorkStudio's settings (`~/.workstudio/settings.json`), if it is installed.
-pub fn workstudio() -> Value {
-    let p = std::env::var("WORKSTUDIO_HOME")
+/// Where WorkStudio keeps its settings.
+pub(crate) fn workstudio_settings() -> PathBuf {
+    std::env::var("WORKSTUDIO_HOME")
         .map(PathBuf::from)
         .unwrap_or_else(|_| util::user_home().join(".workstudio"))
-        .join("settings.json");
-    std::fs::read_to_string(p)
+        .join("settings.json")
+}
+
+/// WorkStudio's settings (`~/.workstudio/settings.json`), if it is installed.
+pub fn workstudio() -> Value {
+    std::fs::read_to_string(workstudio_settings())
         .ok()
         .and_then(|t| serde_json::from_str(&t).ok())
         .unwrap_or(Value::Null)
@@ -177,7 +181,7 @@ async fn llamacpp_models(s: &Settings, ws: &Value) -> Vec<Model> {
 }
 
 /// OpenCue's database, read-only (the agents list).
-fn opencue_db() -> PathBuf {
+pub(crate) fn opencue_db() -> PathBuf {
     if let Ok(h) = std::env::var("OPENCUE_HOME") {
         return PathBuf::from(h).join("opencue.db");
     }

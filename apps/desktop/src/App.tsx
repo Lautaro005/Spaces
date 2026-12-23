@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { SquaresFour, GearSix, Plus } from "@phosphor-icons/react";
 import { get, type Settings, type SpaceSummary, type Status } from "./lib/api";
 import { applyTheme, setLang, t } from "./lib/i18n";
@@ -8,9 +8,10 @@ import { SpacePage } from "./views/SpacePage";
 import { SettingsView } from "./views/Settings";
 import { Welcome } from "./views/Welcome";
 import { NewSpace } from "./views/NewSpace";
+import { Door } from "./views/Door";
 import { go } from "./lib/route";
 
-type Route = { view: "gallery" } | { view: "space"; slug: string; tab?: string } | { view: "settings" };
+type Route = { view: "gallery" } | { view: "space"; slug: string; tab?: string } | { view: "settings"; tab?: string };
 
 function parse(): Route {
   const h = decodeURIComponent(location.hash.replace(/^#\/?/, ""));
@@ -18,7 +19,7 @@ function parse(): Route {
     const [, slug, tab] = h.split("/");
     return { view: "space", slug, tab };
   }
-  if (h === "settings") return { view: "settings" };
+  if (h === "settings" || h.startsWith("settings/")) return { view: "settings", tab: h.split("/")[1] };
   return { view: "gallery" };
 }
 
@@ -32,6 +33,9 @@ export function App() {
   const [route, setRoute] = useState<Route>(parse);
   const [creating, setCreating] = useState(false);
   const [failed, setFailed] = useState("");
+  // "folder_waiting" or "folder_denied": macOS hasn't let Spaces into the spaces folder.
+  const [door, setDoor] = useState("");
+  const busy = useRef(false);
 
   const applySettings = useCallback((s: Settings) => {
     setSettings(s);
@@ -40,13 +44,27 @@ export function App() {
   }, []);
 
   const refresh = useCallback(async () => {
+    // One round at a time: a slow answer never piles up behind the next one.
+    if (busy.current) return;
+    busy.current = true;
     try {
       const st = await get<Status>("/api/status");
       setStatus(st);
-      if (st.spaces_dir) setSpaces(await get<SpaceSummary[]>("/api/spaces"));
+      if (st.spaces_dir) {
+        try {
+          setSpaces(await get<SpaceSummary[]>("/api/spaces"));
+          setDoor("");
+        } catch (e) {
+          const code = (e as Error).message;
+          if (code !== "folder_waiting" && code !== "folder_denied") throw e;
+          setDoor(code);
+        }
+      }
       setFailed("");
     } catch (e) {
       setFailed(String(e));
+    } finally {
+      busy.current = false;
     }
   }, []);
 
@@ -68,10 +86,11 @@ export function App() {
 
   if (failed && !status) {
     return (
-      <div className="welcome">
-        <div className="box">
-          <div className="h1">Spaces</div>
-          <p className="muted">{failed}</p>
+      <div className="page">
+        <div className="door">
+          <h1 className="h1">{t("Spaces no responde")}</h1>
+          <p>{t("Cerrá la app y volvé a abrirla. Si sigue igual, este es el error:")}</p>
+          <p className="mono">{failed}</p>
         </div>
       </div>
     );
@@ -103,8 +122,8 @@ export function App() {
           <img src="/logo.svg" alt="" />
           <b>Spaces</b>
         </div>
-        <button className={`nav${route.view === "gallery" ? " on" : ""}`} onClick={() => go("/")}>
-          <SquaresFour size={18} weight="duotone" />
+        <button className={`nav${route.view === "gallery" ? " on" : ""}`} aria-current={route.view === "gallery" ? "page" : undefined} onClick={() => go("/")}>
+          <SquaresFour size={18} />
           {t("Tus spaces")}
           {pending > 0 && <span className="count">{pending}</span>}
         </button>
@@ -112,33 +131,37 @@ export function App() {
           <Plus size={18} />
           {t("Nuevo space")}
         </button>
-        <button className={`nav${route.view === "settings" ? " on" : ""}`} onClick={() => go("/settings")}>
-          <GearSix size={18} weight="duotone" />
+        <button className={`nav${route.view === "settings" ? " on" : ""}`} aria-current={route.view === "settings" ? "page" : undefined} onClick={() => go("/settings")}>
+          <GearSix size={18} />
           {t("Ajustes")}
         </button>
         {running.length > 0 && <div className="side-sec">{t("Corriendo")}</div>}
+        <div className="side-list">
         {running.map((s) => (
           <button key={s.slug} className={`side-item${current === s.slug ? " on" : ""}`} onClick={() => go(`/s/${s.slug}`)}>
             <span className="dot running" />
             <span className="ellipsis">{s.name}</span>
           </button>
         ))}
+        </div>
         <div className="side-foot">
-          Spaces {status.version}
-          <br />
           <span className="ellipsis" title={status.spaces_dir}>
             {status.spaces_dir}
           </span>
+          Spaces {status.version}
         </div>
       </aside>
       <main className="main">
         {platform === "mac" && <div className="drag" data-tauri-drag-region />}
-        {route.view === "gallery" && <Gallery spaces={spaces} status={status} onNew={() => setCreating(true)} refresh={refresh} />}
-        {route.view === "space" && <SpacePage key={route.slug} slug={route.slug} tab={route.tab} refresh={refresh} />}
+        {route.view !== "settings" && door && <Door code={door} path={status.spaces_dir} refresh={refresh} />}
+        {route.view === "gallery" && !door && <Gallery spaces={spaces} status={status} onNew={() => setCreating(true)} refresh={refresh} />}
+        {route.view === "space" && !door && <SpacePage key={route.slug} slug={route.slug} tab={route.tab} refresh={refresh} />}
         {route.view === "settings" && (
           <SettingsView
             status={status}
             settings={settings}
+            spaces={spaces}
+            tab={route.tab}
             onSettings={applySettings}
             refresh={refresh}
           />

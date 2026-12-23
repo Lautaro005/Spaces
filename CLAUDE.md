@@ -30,6 +30,8 @@ crates/core/            spaces-core: todo lo que no es ventana
   src/remote.rs         MCP por URL (47991) con túnel: Tailscale Funnel (puerto 443, sin puerto en la URL), ngrok, Cloudflare
   src/approvals.rs      permisos aprobados y pedidos pendientes (~/.spaces/approvals.json)
   src/settings.rs       ~/.spaces/settings.json
+  src/access.rs         acceso a la carpeta de spaces (macOS/TCC): un solo intento a la vez, estado y lugares que usa la app
+  examples/preview/     app + landing en el navegador sin Tauri (`./preview.sh`: 47995 y 47996, datos en ~/.spaces-redesign)
 apps/desktop/           la app: React + Vite (src/) y Tauri 2 (src-tauri/, binario `spaces`)
 .github/                ci.yml, release.yml (tag automático), pages.yml, scripts/ (check_version, check_i18n, smoke.sh)
 site/                   landing (GitHub Pages)
@@ -53,6 +55,11 @@ install.sh, install.ps1 instaladores de una línea
 
 - **Los permisos del manifiesto no valen solos:** `permissions.network` en space.json es un pedido; lo que vale es
   `approvals.json`. Ninguna herramienta MCP puede aprobar: solo pide (`request_permission`). No agregar un camino así.
+- **Carpeta protegida en macOS** (`access.rs`): leer Escritorio/Documentos/Descargas bloquea hasta que el usuario contesta, y
+  cada lectura nueva es otro aviso. Todo acceso a la carpeta pasa por `http::store()` / `mcp::store()`, que usan
+  `access::gate`; mientras espera responden 409 `folder_waiting` (o `folder_denied`) sin tocar el disco. No llamar a
+  `Store::open` por afuera. Con firma ad hoc el permiso se pierde en cada versión (el `cdhash` cambia): se arregla con
+  los secrets `MACOS_CERTIFICATE` y `MACOS_CERTIFICATE_PASSWORD`, que `release.yml` ya acepta.
 - **Borrar un space** desde MCP es un pedido que el usuario aprueba en la app; desde la UI es directo (confirmó ahí).
 - **API de modelos separada** del admin (47992 vs 47990): un space nunca tiene que poder llegar a la API de admin.
   `*` en `models` = solo locales (ollama, llamacpp); las CLIs se nombran explícitas.
@@ -68,8 +75,8 @@ install.sh, install.ps1 instaladores de una línea
 - **Python:** Spaces instala Python 3.12 con uv una vez en `~/.spaces/python` (fuera del sandbox, `--no-bin`) y los
   spaces corren con `UV_PYTHON_DOWNLOADS=never`. Gradio 6 no acepta `show_api` en `launch()`.
 - **UI:** el texto en español es la clave; cada `t("…")` necesita su inglés en `apps/desktop/src/lib/en.ts`
-  (`node .github/scripts/check_i18n.mjs` lo verifica en CI). Paleta «Tierra + tinta» (variables de `styles.css`,
-  las mismas que WorkStudio), íconos Phosphor, sin `confirm()`/`alert()` (usar `ask()` y `toast()`).
+  (`node .github/scripts/check_i18n.mjs` lo verifica en CI). Diseño en `DESIGN.md` (cartuchos en un estante, variables de
+  `styles.css`, base común con WorkStudio), íconos Phosphor, sin `confirm()`/`alert()` (usar `ask()` y `toast()`).
 - **CSP de la UI** (`http::UI_CSP`): los spaces se muestran en iframes de su propio puerto (`frame-src 127.0.0.1:*`).
 - **Probar en Linux:** `cargo build -p spaces` y `.github/scripts/smoke.sh target/debug/spaces` (servidor, MCP,
   space estático, tool aislado y spaces Gradio, Streamlit y Node de punta a punta; corre también en macOS con

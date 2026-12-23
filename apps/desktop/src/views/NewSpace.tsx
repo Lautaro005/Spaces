@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { get, post, type Manifest, type Template } from "../lib/api";
 import { pick, t } from "../lib/i18n";
-import { CloseX, Dialog, SpaceIcon } from "../components/ui";
+import { CloseX, Dialog, Glyph } from "../components/ui";
 
 export function NewSpace({ onClose, onCreated }: { onClose: () => void; onCreated: (slug: string) => void }) {
   const [templates, setTemplates] = useState<Template[]>([]);
@@ -41,32 +41,30 @@ export function NewSpace({ onClose, onCreated }: { onClose: () => void; onCreate
       </p>
       <div className="col" style={{ gap: 14 }}>
         <div>
-          <label className="label">{t("Nombre")}</label>
-          <input className="input" autoFocus value={name} onChange={(e) => setName(e.target.value)} placeholder={t("Ej.: Resumidor de PDFs")} onKeyDown={(e) => e.key === "Enter" && create()} />
+          <label className="label" htmlFor="ns-name">{t("Nombre")}</label>
+          <input id="ns-name" className="input" autoFocus value={name} onChange={(e) => setName(e.target.value)} placeholder={t("Ej.: Resumidor de PDFs")} onKeyDown={(e) => e.key === "Enter" && create()} />
         </div>
         <div>
-          <label className="label">{t("Descripción")}</label>
-          <input className="input" value={description} onChange={(e) => setDescription(e.target.value)} placeholder={t("Qué hace, en una línea")} />
+          <label className="label" htmlFor="ns-desc">{t("Descripción")}</label>
+          <input id="ns-desc" className="input" value={description} onChange={(e) => setDescription(e.target.value)} placeholder={t("Qué hace, en una línea")} />
         </div>
         <div>
-          <label className="label">{t("Tipo")}</label>
+          <div className="label">{t("Tipo")}</div>
           <div className="types">
             {templates.map((tp) => (
-              <button key={tp.type} className={`type${type === tp.type ? " on" : ""}`} disabled={!tp.ready} onClick={() => setType(tp.type)} title={tp.ready ? "" : t("Necesita {x}", { x: tp.needs.join(", ") })}>
+              <button key={tp.type} aria-pressed={type === tp.type} className={`type${type === tp.type ? " on" : ""}`} disabled={!tp.ready} onClick={() => setType(tp.type)} title={tp.ready ? "" : t("Necesita {x}", { x: tp.needs.join(", ") })}>
                 <div className="row">
-                  <div className={`glyph t-${tp.type}`} style={{ width: 30, height: 30, borderRadius: 9 }}>
-                    <SpaceIcon name={tp.icon} size={17} />
-                  </div>
+                  <Glyph icon={tp.icon} small />
                   <b>{pick(tp.label, tp.label_en)}</b>
                 </div>
                 <span>{pick(tp.description, tp.description_en)}</span>
-                {!tp.ready && <span className="tiny" style={{ color: "var(--clay-ink)" }}>{t("Necesita {x}", { x: tp.needs.join(", ") })}</span>}
+                {!tp.ready && <span className="tiny">{t("Necesita {x}", { x: tp.needs.join(", ") })}</span>}
               </button>
             ))}
           </div>
         </div>
       </div>
-      {err && <p className="err-text" style={{ marginTop: 12 }}>{err}</p>}
+      {err && <p className="err-text" role="alert" style={{ marginTop: 12 }}>{err}</p>}
       <div className="foot">
         <button className="btn ghost" onClick={onClose}>
           {t("Cancelar")}

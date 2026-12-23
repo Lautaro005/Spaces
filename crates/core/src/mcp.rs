@@ -121,6 +121,13 @@ fn store() -> Result<Store> {
             "Spaces todavía no tiene carpeta: el usuario la elige al abrir la app por primera vez"
         )
     })?;
+    crate::access::gate(&dir).map_err(|code| {
+        if code == crate::access::WAITING {
+            anyhow!("macOS le está preguntando al usuario si Spaces puede usar la carpeta {}: tiene que responder ese aviso y después volvé a probar", dir.display())
+        } else {
+            anyhow!("macOS no deja que Spaces use la carpeta {}: el usuario lo cambia en Spaces, Ajustes → Permisos", dir.display())
+        }
+    })?;
     Store::open(&dir)
 }
 

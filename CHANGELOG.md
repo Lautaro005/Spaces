@@ -2,6 +2,27 @@
 
 All notable changes to Spaces. Dates are YYYY-MM-DD.
 
+## [Unreleased]
+
+### Added
+- **Settings → Permissions.** Everything Spaces may touch, in one place: your spaces folder and whether the system lets
+  the app in, what each space can do (internet, Docker) with its pending requests, the other folders the app reads or
+  writes, and URL access.
+- On macOS, a spaces folder in Desktop, Documents, Downloads, iCloud Drive or another drive can be moved to `~/Spaces`
+  with a click, where macOS doesn't ask.
+- `./preview.sh` opens the app and the landing in a browser from a checkout, with its own data and ports.
+
+### Changed
+- **New look for the app and the website.** Your spaces are cartridges on a shelf: a plugged-in cartridge is a space
+  that is running. New type, colours and logo, shared with the rest of the AI WorkStudio family; light and dark.
+- Settings is split into tabs, the app works on narrow windows and phones, and dialogs, tabs and switches work with the
+  keyboard and screen readers.
+
+### Fixed
+- **macOS no longer asks for the same folder several times in a row.** With the spaces folder in a protected place, every
+  refresh of the app asked again while the first question was still open. Spaces now asks once and waits; if you say no,
+  it says so and offers to open System Settings.
+
 ## [0.1.2] — 2026-12-22
 
 ### Fixed
