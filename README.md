@@ -57,7 +57,7 @@ Python spaces need [uv](https://docs.astral.sh/uv/), Node spaces need Node.js, D
 | **Isolated** | A space only sees its own folder and has no internet: sandbox-exec on macOS, bubblewrap on Linux, an AppContainer on Windows, or Docker. Internet, Docker and deleting a space need your OK. |
 | **Models, no keys** | The same models as AI WorkStudio (Claude Code, Codex, Gemini CLI, Ollama, llama.cpp, OpenCue agents) through a local OpenAI-compatible API with a token per space, limited to what its `space.json` lists. |
 | **MCP** | Your AI can create, edit, run, stop, test (open the page like a user and report errors), read logs, use models and call tool spaces as `<space>__<tool>`. Locally with `spaces mcp`, or by URL through Tailscale Funnel, ngrok or Cloudflare. |
-| **The app** | A gallery with status and Run/Stop/Open, a page per space with the live app, log, files, `space.json`, tools and permissions, and Settings. Spanish and English, light and dark. |
+| **The app** | A shelf where a plugged-in cartridge is a space that is running, a page per space with the live app, log, files, `space.json`, tools and permissions, and Settings with every permission in one place. Spanish and English, light and dark. |
 
 ## The `spaces` command
 

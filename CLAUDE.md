@@ -46,7 +46,7 @@ install.sh, install.ps1 instaladores de una línea
   `spaces uninstall`, `spaces --version` → `spaces X.Y.Z`. Datos en `~/.spaces` (`SPACES_HOME` en tests).
 - WorkStudio tiene a Spaces en su catálogo y en su MCP conjunto como `spaces__<tool>`.
 - MCP por URL: puerto 47991; Funnel en el 443 (la URL sin puerto: con 8443/10000 las IAs de la nube daban «not found»).
-  Hay una sola URL así por compu: brain, Spaces y WorkStudio se la turnan con `~/.workstudio-family/funnel.json`
+  Hay una sola URL así por compu: brain, OpenBlocks, Lumina, Spaces y WorkStudio se la turnan con `~/.workstudio-family/funnel.json`
   (`{"owner", "at"}`): la app que la toma escribe la marca y las otras, al verla más nueva que la suya, apagan su acceso
   por URL (`displaced_by`). Sin `takeover` nunca se toma la de otra app (`fatal` = `funnel_taken:<app>`). Mismo
   código en brain (`remote.py`) y WorkStudio (`remote.rs`): mantener los nombres, el archivo y los puertos iguales.

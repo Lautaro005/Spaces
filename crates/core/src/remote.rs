@@ -337,7 +337,7 @@ async fn tailscale_base() -> Option<String> {
 
 // ---------- one Tailscale URL for the whole family ----------
 //
-// brain, Spaces and AI WorkStudio all publish on Funnel port 443, and only one can hold it. The
+// brain, Spaces, OpenBlocks, Lumina and AI WorkStudio all publish on Funnel port 443, and only one can hold it. The
 // app that takes it writes `~/.workstudio-family/funnel.json` (`{"owner": "<app>", "at": <ms>}`);
 // every app checks that file while it holds the URL and, if another app claimed it later, turns
 // its own URL access off and says so in Settings. brain (`remote.py`) and WorkStudio
@@ -350,6 +350,7 @@ pub fn app_of_port(p: u16) -> Option<&'static str> {
         8770 => Some("brain"),
         47991 => Some("spaces"),
         47890 => Some("openblocks"),
+        47790 => Some("lumina"),
         8771..=8801 => Some("workstudio"),
         _ => None,
     }
@@ -1107,7 +1108,7 @@ async fn handle(req: Request) -> Response {
         Method::POST => {}
         Method::DELETE => return StatusCode::OK.into_response(),
         // No server-to-client stream: answers come back in the POST.
-        _ => return StatusCode::METHOD_NOT_ALLOWED.into_response(),
+        _ => return (StatusCode::METHOD_NOT_ALLOWED, [("allow", "POST, DELETE")]).into_response(),
     }
     let body = match axum::body::to_bytes(req.into_body(), 8 * 1024 * 1024).await {
         Ok(b) => b,
@@ -1335,6 +1336,9 @@ mod tests {
             "Web": {"pc.tail.ts.net:443": {"Handlers": {"/": {"Proxy": "http://127.0.0.1:8771/"}}}}
         });
         assert_eq!(funnel_holder(&ws, None).as_deref(), Some("workstudio"));
+        for (port, app) in [(47790, "lumina"), (47890, "openblocks"), (47991, "spaces")] {
+            assert_eq!(app_of_port(port), Some(app));
+        }
         let unknown = json!({"TCP": {"443": {"HTTPS": true}}});
         let claim = Claim {
             owner: "brain".into(),

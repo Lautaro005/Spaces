@@ -2,7 +2,7 @@
 
 All notable changes to Spaces. Dates are YYYY-MM-DD.
 
-## [Unreleased]
+## [0.1.3] — 2026-12-23
 
 ### Added
 - **Settings → Permissions.** Everything Spaces may touch, in one place: your spaces folder and whether the system lets
@@ -10,6 +10,7 @@ All notable changes to Spaces. Dates are YYYY-MM-DD.
   writes, and URL access.
 - On macOS, a spaces folder in Desktop, Documents, Downloads, iCloud Drive or another drive can be moved to `~/Spaces`
   with a click, where macOS doesn't ask.
+- URL access knows Lumina, which can now hold the family's Tailscale URL too.
 - `./preview.sh` opens the app and the landing in a browser from a checkout, with its own data and ports.
 
 ### Changed

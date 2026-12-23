@@ -215,7 +215,7 @@ function ModelsSection({ settings, save }: { settings: Settings; save: (p: Parti
 }
 
 /** Display name of an app of the family that can hold the Tailscale URL. */
-const APP_NAMES: Record<string, string> = { brain: "brain", spaces: "Spaces", openblocks: "OpenBlocks", workstudio: "AI WorkStudio" };
+const APP_NAMES: Record<string, string> = { brain: "brain", spaces: "Spaces", openblocks: "OpenBlocks", lumina: "Lumina", workstudio: "AI WorkStudio" };
 
 const MODES: [Remote["mode"], string][] = [
   ["tailscale", "Tailscale Funnel"],
