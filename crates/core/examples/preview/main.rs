@@ -40,10 +40,9 @@ fn main() {
             .or_else(|_| std::env::var("USERPROFILE"))
             .unwrap_or_default(),
     );
-    let data = default_env(
-        "SPACES_HOME",
-        &home.join(".spaces-redesign").to_string_lossy(),
-    );
+    // The spaces go next to the data folder, never inside it: the app refuses that too.
+    let base = home.join(".spaces-redesign").join("data");
+    let data = default_env("SPACES_HOME", &base.to_string_lossy());
     let port: u16 = default_env("SPACES_PORT", "47995")
         .parse()
         .expect("SPACES_PORT");
