@@ -1,10 +1,14 @@
 import { useCallback, useEffect, useState } from "react";
 import { FolderOpen, ArrowClockwise, CheckCircle, XCircle, ArrowSquareOut } from "@phosphor-icons/react";
-import { get, post, put, type Model, type Remote, type Settings, type Status } from "../lib/api";
+import { get, post, put, type Model, type Remote, type Settings, type SpaceSummary, type Status } from "../lib/api";
 import { t } from "../lib/i18n";
-import { ask, CopyLine, Seg, Switch, toast } from "../components/ui";
+import { go } from "../lib/route";
+import { ask, CopyLine, Seg, Switch, Tabs, toast } from "../components/ui";
+import { PermissionsSection } from "./Permissions";
 
-export function SettingsView({ status, settings, onSettings, refresh }: { status: Status; settings: Settings; onSettings: (s: Settings) => void; refresh: () => void }) {
+type Tab = "general" | "permissions" | "models" | "connect";
+
+export function SettingsView({ status, settings, spaces, tab: asked, onSettings, refresh }: { status: Status; settings: Settings; spaces: SpaceSummary[]; tab?: string; onSettings: (s: Settings) => void; refresh: () => void }) {
   const save = async (patch: Partial<Settings>) => {
     try {
       onSettings(await put<Settings>("/api/settings", patch));
@@ -26,16 +30,28 @@ export function SettingsView({ status, settings, onSettings, refresh }: { status
     }
   };
 
+  const tabs: [Tab, string, number?][] = [
+    ["general", t("General")],
+    ["permissions", t("Permisos"), spaces.reduce((n, s) => n + s.pending, 0)],
+    ["models", t("Modelos")],
+    ["connect", t("Usar con otra IA")],
+  ];
+  const tab = tabs.find(([k]) => k === asked)?.[0] ?? "general";
+
   return (
-    <div className="page">
-      <div className="head">
-        <div>
-          <div className="h1">{t("Ajustes")}</div>
-        </div>
-      </div>
+    <div className="page set">
+      <h1 className="h1" style={{ marginBottom: 18 }}>{t("Ajustes")}</h1>
+      <Tabs value={tab} options={tabs} onChange={(k) => go(k === "general" ? "/settings" : `/settings/${k}`)} />
+      <div style={{ height: 10 }} />
+
+      {tab === "permissions" && <PermissionsSection spaces={spaces} refresh={refresh} onSettings={onSettings} changeFolder={changeFolder} />}
+      {tab === "models" && <ModelsSection settings={settings} save={save} />}
+      {tab === "connect" && <McpSection />}
+      {tab === "general" && (
+        <>
 
       <section className="set-sec">
-        <div className="h2">{t("General")}</div>
+        <h2 className="h2">{t("General")}</h2>
         <div className="card">
           <div className="set-row">
             <div className="txt">
@@ -64,7 +80,7 @@ export function SettingsView({ status, settings, onSettings, refresh }: { status
           <div className="set-row">
             <div className="txt">
               <b>{t("Tema")}</b>
-              <span>{t("Claro (tierra), oscuro (carbón) o el del sistema.")}</span>
+              <span>{t("Claro, oscuro o el del sistema.")}</span>
             </div>
             <Seg
               value={settings.theme}
@@ -80,15 +96,15 @@ export function SettingsView({ status, settings, onSettings, refresh }: { status
       </section>
 
       <section className="set-sec">
-        <div className="h2">{t("Aislamiento")}</div>
-        <p className="muted small">{t("Cómo corren los spaces. Siempre ven solo su carpeta; internet y Docker van con tu permiso.")}</p>
+        <h2 className="h2">{t("Aislamiento")}</h2>
+        <p className="muted">{t("Cómo corren los spaces. Siempre ven solo su carpeta; internet y Docker van con tu permiso.")}</p>
         <div className="card">
           <div className="set-row">
             <div className="txt">
               <b>{t("Modo")}</b>
               <span>
                 {t("Automático usa el aislamiento del sistema ({x}). Docker corre los spaces de Python y Node en contenedores.", {
-                  x: status.sandbox.native === "macos" ? "sandbox de macOS" : status.sandbox.native === "bubblewrap" ? "bubblewrap" : status.sandbox.native === "appcontainer" ? "AppContainer" : status.sandbox.native,
+                  x: status.sandbox.native === "sandbox-exec" ? t("el sandbox de macOS") : status.sandbox.native === "bubblewrap" ? "bubblewrap" : status.sandbox.native === "appcontainer" ? "AppContainer" : status.sandbox.native,
                 })}
               </span>
               {status.sandbox.native_missing && <span className="err-text"> {t("No disponible en esta compu: {x}.", { x: status.sandbox.native_missing })}</span>}
@@ -107,9 +123,9 @@ export function SettingsView({ status, settings, onSettings, refresh }: { status
               <b>{t("Herramientas")}</b>
               <span>{t("Lo que usan los distintos tipos de space.")}</span>
             </div>
-            <div className="tools-ok">
+            <div className="models">
               {Object.entries(status.tools).map(([k, ok]) => (
-                <span key={k} className={`chip ${ok ? "olive" : ""}`}>
+                <span key={k} className={`chip${ok ? " local" : ""}`}>
                   {ok ? <CheckCircle size={12} weight="fill" /> : <XCircle size={12} />}
                   {k}
                 </span>
@@ -119,11 +135,8 @@ export function SettingsView({ status, settings, onSettings, refresh }: { status
         </div>
       </section>
 
-      <ModelsSection settings={settings} save={save} />
-      <McpSection />
-
       <section className="set-sec">
-        <div className="h2">{t("Acerca de")}</div>
+        <h2 className="h2">{t("Acerca de")}</h2>
         <div className="card">
           <div className="set-row">
             <div className="txt">
@@ -137,6 +150,8 @@ export function SettingsView({ status, settings, onSettings, refresh }: { status
           </div>
         </div>
       </section>
+        </>
+      )}
     </div>
   );
 }
@@ -154,12 +169,12 @@ function ModelsSection({ settings, save }: { settings: Settings; save: (p: Parti
   for (const m of models ?? []) groups.set(m.group, [...(groups.get(m.group) ?? []), m]);
   return (
     <section className="set-sec">
-      <div className="h2">{t("Modelos")}</div>
-      <p className="muted small">
+      <h2 className="h2">{t("Modelos")}</h2>
+      <p className="muted">
         {t("Los mismos que AI WorkStudio (lee sus modelos ocultos y propios). Un space solo usa los que su space.json permite, por la API local de Spaces: nunca ve tus claves.")}
       </p>
       <div className="card">
-        <div className="set-row" style={{ alignItems: "flex-start" }}>
+        <div className="set-row">
           <div className="txt col" style={{ gap: 10 }}>
             {models === null && <span className="muted">{t("Buscando modelos…")}</span>}
             {models?.length === 0 && <span className="muted">{t("No encontré modelos. Abrí Ollama o llama.cpp, o instalá Claude Code, Codex o Gemini CLI.")}</span>}
@@ -168,7 +183,7 @@ function ModelsSection({ settings, save }: { settings: Settings; save: (p: Parti
                 <div className="label">{g}</div>
                 <div className="models">
                   {ms.map((m) => (
-                    <span key={m.id} className={`chip ${m.local ? "olive" : ""}`} title={m.id}>
+                    <span key={m.id} className={`chip${m.local ? " local" : ""}`} title={m.id}>
                       {m.name}
                     </span>
                   ))}
@@ -176,7 +191,7 @@ function ModelsSection({ settings, save }: { settings: Settings; save: (p: Parti
               </div>
             ))}
           </div>
-          <button className="icon-btn" onClick={load} title={t("Actualizar")}>
+          <button className="icon-btn" onClick={load} title={t("Actualizar")} aria-label={t("Actualizar")}>
             <ArrowClockwise size={16} />
           </button>
         </div>
@@ -185,14 +200,14 @@ function ModelsSection({ settings, save }: { settings: Settings; save: (p: Parti
             <b>Ollama</b>
             <span>{t("Vacío = automático (127.0.0.1:11434).")}</span>
           </div>
-          <input className="input mono" style={{ width: 260 }} value={ollama} placeholder="http://127.0.0.1:11434" onChange={(e) => setOllama(e.target.value)} onBlur={() => ollama !== settings.ollama_url && save({ ollama_url: ollama })} />
+          <input className="input mono" aria-label="Ollama" value={ollama} placeholder="http://127.0.0.1:11434" onChange={(e) => setOllama(e.target.value)} onBlur={() => ollama !== settings.ollama_url && save({ ollama_url: ollama })} />
         </div>
         <div className="set-row">
           <div className="txt">
             <b>llama.cpp</b>
             <span>{t("Vacío = automático (la app de WorkStudio en 9931 o llama-server en 8080).")}</span>
           </div>
-          <input className="input mono" style={{ width: 260 }} value={llama} placeholder="http://127.0.0.1:9931" onChange={(e) => setLlama(e.target.value)} onBlur={() => llama !== settings.llamacpp_url && save({ llamacpp_url: llama })} />
+          <input className="input mono" aria-label="llama.cpp" value={llama} placeholder="http://127.0.0.1:9931" onChange={(e) => setLlama(e.target.value)} onBlur={() => llama !== settings.llamacpp_url && save({ llamacpp_url: llama })} />
         </div>
       </div>
     </section>
@@ -200,7 +215,7 @@ function ModelsSection({ settings, save }: { settings: Settings; save: (p: Parti
 }
 
 /** Display name of an app of the family that can hold the Tailscale URL. */
-const APP_NAMES: Record<string, string> = { brain: "brain", spaces: "Spaces", openblocks: "OpenBlocks", workstudio: "AI WorkStudio" };
+const APP_NAMES: Record<string, string> = { brain: "brain", spaces: "Spaces", openblocks: "OpenBlocks", lumina: "Lumina", workstudio: "AI WorkStudio" };
 
 const MODES: [Remote["mode"], string][] = [
   ["tailscale", "Tailscale Funnel"],
@@ -244,10 +259,10 @@ function McpSection() {
   };
   return (
     <section className="set-sec">
-      <div className="h2">{t("Usar con otra IA")}</div>
-      <p className="muted small">{t("Spaces es un servidor MCP: tu IA puede crear, editar, ejecutar, probar y usar tus spaces.")}</p>
+      <h2 className="h2">{t("Usar con otra IA")}</h2>
+      <p className="muted">{t("Spaces es un servidor MCP: tu IA puede crear, editar, ejecutar, probar y usar tus spaces.")}</p>
       <div className="card">
-        <div className="set-row" style={{ alignItems: "flex-start" }}>
+        <div className="set-row">
           <div className="txt col" style={{ gap: 8 }}>
             <b>{t("En esta compu (stdio)")}</b>
             <span>{t("Para Claude Desktop, Claude Code, Codex, Cursor… AI WorkStudio ya lo trae.")}</span>
@@ -256,16 +271,16 @@ function McpSection() {
           </div>
         </div>
         {r && (
-          <div className="set-row" style={{ alignItems: "flex-start" }}>
+          <div className="set-row">
             <div className="txt col" style={{ gap: 10 }}>
               <div className="row">
                 <b>{t("Por URL (agentes en la nube)")}</b>
                 <span className="spacer" />
-                <Switch on={r.enabled} onChange={(v) => conf({ enabled: v })} />
+                <Switch label={t("Por URL (agentes en la nube)")} on={r.enabled} onChange={(v) => conf({ enabled: v })} />
               </div>
               <span>{t("Publica el MCP con un túnel y un token secreto en la URL. Para Claude.ai, ChatGPT y otros en la web.")}</span>
               {r.workstudio && (
-                <div className="ws-tip">
+                <div className="tip">
                   <span>
                     <b>{t("Recomendado: conectá con AI WorkStudio.")}</b>{" "}
                     {t("Su URL trae Spaces, brain y el resto de la familia juntos, así tu IA se conecta una sola vez y no app por app. En WorkStudio: MCP → Usar con otra IA → Acceso por URL.")}
@@ -284,7 +299,7 @@ function McpSection() {
               <Seg value={r.mode} options={MODES.map(([k, l]) => [k, t(l)])} onChange={(v) => conf({ mode: v })} />
               {r.mode === "ngrok" && (
                 <div className="row">
-                  <input className="input mono" placeholder={r.has_ngrok_token ? t("Token guardado") : t("Token de ngrok")} value={token} onChange={(e) => setToken(e.target.value)} />
+                  <input className="input mono" aria-label={t("Token de ngrok")} placeholder={r.has_ngrok_token ? t("Token guardado") : t("Token de ngrok")} value={token} onChange={(e) => setToken(e.target.value)} />
                   <button className="btn" onClick={() => conf({ ngrok_authtoken: token }).then(() => setToken(""))} disabled={!token}>
                     {t("Guardar")}
                   </button>
@@ -292,8 +307,8 @@ function McpSection() {
               )}
               {r.mode === "named" && (
                 <div className="row">
-                  <input className="input mono" placeholder={r.has_tunnel_token ? t("Token guardado") : t("Token del túnel")} value={token} onChange={(e) => setToken(e.target.value)} />
-                  <input className="input mono" placeholder="spaces.example.com" defaultValue={r.hostname} onBlur={(e) => e.target.value !== r.hostname && conf({ hostname: e.target.value })} />
+                  <input className="input mono" aria-label={t("Token del túnel")} placeholder={r.has_tunnel_token ? t("Token guardado") : t("Token del túnel")} value={token} onChange={(e) => setToken(e.target.value)} />
+                  <input className="input mono" aria-label={t("Dominio")} placeholder="spaces.example.com" defaultValue={r.hostname} onBlur={(e) => e.target.value !== r.hostname && conf({ hostname: e.target.value })} />
                   <button className="btn" onClick={() => conf({ tunnel_token: token }).then(() => setToken(""))} disabled={!token}>
                     {t("Guardar")}
                   </button>
@@ -348,7 +363,7 @@ function McpSection() {
                 <>
                   <CopyLine text={r.url} />
                   <div className="row wrap">
-                    <span className="chip olive">{r.read_only ? t("Solo lectura") : t("Lectura y escritura")}</span>
+                    <span className="chip local">{r.read_only ? t("Solo lectura") : t("Lectura y escritura")}</span>
                     <span className="spacer" />
                     <button
                       className="btn sm"
@@ -369,14 +384,14 @@ function McpSection() {
                     </button>
                   </div>
                   {test && (
-                    <span className={test.ok ? "small" : "err-text"} style={test.ok ? { color: "var(--olive-ink)" } : undefined}>
+                    <span role="status" className={test.ok ? "" : "err-text"}>
                       {test.ok ? t("Funciona: {n} herramientas.", { n: test.tools ?? 0 }) : `${t("No respondió")} (${test.code}) ${test.detail ?? ""}`}
                     </span>
                   )}
                 </>
               )}
               <div className="row small">
-                <Switch on={r.read_only} onChange={(v) => conf({ read_only: v })} />
+                <Switch label={t("Solo lectura")} on={r.read_only} onChange={(v) => conf({ read_only: v })} />
                 <span>{t("Solo lectura (las IA de la nube pueden ver y probar, pero no crear, editar ni borrar)")}</span>
               </div>
             </div>

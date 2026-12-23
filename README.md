@@ -15,15 +15,15 @@ and let your agents build, test and use them over MCP. macOS, Windows and Linux.
 </p>
 
 <p align="center">
-<a href="https://github.com/Lautaro005/Spaces/releases/latest"><img alt="Release" src="https://img.shields.io/github/v/release/Lautaro005/Spaces?color=1c1917&label=release"></a>
+<a href="https://github.com/Lautaro005/Spaces/releases/latest"><img alt="Release" src="https://img.shields.io/github/v/release/Lautaro005/Spaces?color=111111&label=release"></a>
 <a href="https://github.com/Lautaro005/Spaces/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/Lautaro005/Spaces/actions/workflows/ci.yml/badge.svg"></a>
-<img alt="Platforms" src="https://img.shields.io/badge/macOS%20·%20Windows%20·%20Linux-1c1917">
-<a href="LICENSE"><img alt="License" src="https://img.shields.io/badge/license-Apache--2.0%20%2B%20Commons%20Clause-c2410c"></a>
+<img alt="Platforms" src="https://img.shields.io/badge/macOS%20·%20Windows%20·%20Linux-111111">
+<a href="LICENSE"><img alt="License" src="https://img.shields.io/badge/license-Apache--2.0%20%2B%20Commons%20Clause-f2549f"></a>
 </p>
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/space-dark.png">
-  <img alt="Spaces: a Gradio space running inside the app, isolated with bubblewrap and without internet" src="assets/space-light.png">
+  <img alt="Spaces: a Pomodoro space running inside the app, without internet" src="assets/space-light.png">
 </picture>
 
 ## Install
@@ -57,7 +57,7 @@ Python spaces need [uv](https://docs.astral.sh/uv/), Node spaces need Node.js, D
 | **Isolated** | A space only sees its own folder and has no internet: sandbox-exec on macOS, bubblewrap on Linux, an AppContainer on Windows, or Docker. Internet, Docker and deleting a space need your OK. |
 | **Models, no keys** | The same models as AI WorkStudio (Claude Code, Codex, Gemini CLI, Ollama, llama.cpp, OpenCue agents) through a local OpenAI-compatible API with a token per space, limited to what its `space.json` lists. |
 | **MCP** | Your AI can create, edit, run, stop, test (open the page like a user and report errors), read logs, use models and call tool spaces as `<space>__<tool>`. Locally with `spaces mcp`, or by URL through Tailscale Funnel, ngrok or Cloudflare. |
-| **The app** | A gallery with status and Run/Stop/Open, a page per space with the live app, log, files, `space.json`, tools and permissions, and Settings. Spanish and English, light and dark. |
+| **The app** | A shelf where a plugged-in cartridge is a space that is running, a page per space with the live app, log, files, `space.json`, tools and permissions, and Settings with every permission in one place. Spanish and English, light and dark. |
 
 ## The `spaces` command
 
@@ -115,6 +115,7 @@ port to listen on.
 
 ```bash
 cd apps/desktop && npm ci && npm run build && cd ../..
+./preview.sh                         # app and landing in the browser, with sample spaces and its own data
 cargo run -p spaces -- serve        # the server with the built UI
 cd apps/desktop && npm run dev       # the UI with hot reload on :1450 (proxies /api to :47990)
 cargo test --workspace

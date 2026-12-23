@@ -6,7 +6,10 @@ import {
 import { del, fmtSize, get, mcpCall, post, put, type SpaceDetail, type RunState } from "../lib/api";
 import { pick, t } from "../lib/i18n";
 import { go } from "../lib/route";
-import { ask, Glyph, Markdown, StatusChip, Switch, toast } from "../components/ui";
+import { ask, Glyph, Markdown, plugged, State, Switch, Tabs, toast } from "../components/ui";
+
+/** What an AI can ask for. */
+export const ASKED: Record<string, string> = { network: "Acceso a internet", docker: "Correr con Docker", delete: "Borrar el space" };
 
 type Tab = "app" | "tools" | "logs" | "files" | "manifest" | "permissions";
 
@@ -49,7 +52,7 @@ export function SpacePage({ slug, tab: initial, refresh }: { slug: string; tab?:
   if (!d) return null;
   const m = d.manifest;
   const st = d.state;
-  const on = st.status === "running" || st.status === "starting" || st.status === "setup";
+  const on = plugged(st.status);
   const hasUi = d.runner?.has_ui ?? false;
 
   const run = async () => {
@@ -105,18 +108,17 @@ export function SpacePage({ slug, tab: initial, refresh }: { slug: string; tab?:
         <button className="icon-btn" onClick={() => go("/")} aria-label={t("Volver")}>
           <ArrowLeft size={18} />
         </button>
-        <Glyph icon={m.icon} type={m.type} lg />
-        <div style={{ minWidth: 0 }}>
+        <Glyph icon={m.icon} on={on} />
+        <div className="who">
           <div className="row">
-            <span className="sp-title ellipsis">{m.name}</span>
-            <StatusChip status={st.status} />
+            <h1 className="sp-title ellipsis">{m.name}</h1>
+            <State status={st.status} />
           </div>
           <div className="muted small ellipsis">
             {pick(d.runner?.label ?? m.type, d.runner?.label_en ?? m.type)} · v{m.version}
             {m.description ? ` · ${m.description}` : ""}
           </div>
         </div>
-        <span className="spacer" />
         {on ? (
           <>
             <button className="btn" onClick={run} disabled={busy} title={t("Reiniciar")}>
@@ -129,26 +131,19 @@ export function SpacePage({ slug, tab: initial, refresh }: { slug: string; tab?:
             </button>
           </>
         ) : (
-          <button className="btn olive" onClick={run} disabled={busy}>
+          <button className="btn primary" onClick={run} disabled={busy}>
             <Play size={15} weight="fill" />
             {hasUi ? t("Ejecutar") : t("Preparar")}
           </button>
         )}
-        <button className="icon-btn" title={t("Abrir la carpeta")} onClick={() => post(`/api/spaces/${slug}/open-folder`).catch((e) => toast(e.message, true))}>
+        <button className="icon-btn" title={t("Abrir la carpeta")} aria-label={t("Abrir la carpeta")} onClick={() => post(`/api/spaces/${slug}/open-folder`).catch((e) => toast(e.message, true))}>
           <FolderOpen size={18} />
         </button>
-        <button className="icon-btn" title={t("Borrar")} onClick={remove}>
+        <button className="icon-btn" title={t("Borrar")} aria-label={t("Borrar")} onClick={remove}>
           <Trash size={18} />
         </button>
       </div>
-      <div className="tabs">
-        {tabs.map(([k, label, n]) => (
-          <button key={k} className={`tab${tab === k ? " on" : ""}`} onClick={() => setTab(k)}>
-            {label}
-            {!!n && <span className="count">{n}</span>}
-          </button>
-        ))}
-      </div>
+      <Tabs value={tab} options={tabs} onChange={setTab} />
       <div className="pane">
         {tab === "app" && <AppPane d={d} st={st} slug={slug} run={run} busy={busy} />}
         {tab === "tools" && <ToolsPane d={d} slug={slug} />}
@@ -191,13 +186,13 @@ function AppPane({ d, st, slug, run, busy }: { d: SpaceDetail; st: RunState; slu
     );
   }
   return (
-    <div style={{ overflow: "auto", flex: 1, display: "flex", flexDirection: "column", gap: 14 }}>
+    <div className="scroll">
       {hasUi && (
         <div className="idle" style={{ minHeight: 220 }}>
-          <div className="col" style={{ alignItems: "center", gap: 12 }}>
+          <div className="col">
             {st.status === "error" ? (
               <>
-                <Warning size={30} weight="duotone" color="var(--clay)" />
+                <Warning size={28} color="var(--danger)" />
                 <div className="err-text" style={{ maxWidth: 520 }}>{st.error}</div>
               </>
             ) : st.status === "setup" || st.status === "starting" ? (
@@ -206,7 +201,7 @@ function AppPane({ d, st, slug, run, busy }: { d: SpaceDetail; st: RunState; slu
               <div className="muted">{t("El space está detenido.")}</div>
             )}
             {st.status !== "setup" && st.status !== "starting" && (
-              <button className="btn olive" onClick={run} disabled={busy}>
+              <button className="btn primary" onClick={run} disabled={busy}>
                 <Play size={15} weight="fill" />
                 {t("Ejecutar")}
               </button>
@@ -270,7 +265,7 @@ function ToolsPane({ d, slug }: { d: SpaceDetail; slug: string }) {
             <Plugs size={16} />
             {t("Las IA conectadas a Spaces las ven como")} <code className="mono">{slug.replace(/-/g, "_")}__{name}</code>
           </div>
-          <select className="select" value={name} onChange={(e) => setName(e.target.value)}>
+          <select className="select" aria-label={t("Herramienta")} value={name} onChange={(e) => setName(e.target.value)}>
             {tools.map((x) => (
               <option key={x.name} value={x.name}>
                 {x.name}
@@ -278,8 +273,8 @@ function ToolsPane({ d, slug }: { d: SpaceDetail; slug: string }) {
             ))}
           </select>
           {tool?.description && <div className="small muted">{tool.description}</div>}
-          <label className="label">{t("Argumentos (JSON)")}</label>
-          <textarea className="textarea" rows={8} value={args} onChange={(e) => setArgs(e.target.value)} spellCheck={false} />
+          <label className="label" htmlFor="args">{t("Argumentos (JSON)")}</label>
+          <textarea id="args" className="textarea" rows={8} value={args} onChange={(e) => setArgs(e.target.value)} spellCheck={false} />
           <div className="row">
             <span className="spacer" />
             <button className="btn primary" onClick={call} disabled={busy || !name}>
@@ -290,7 +285,7 @@ function ToolsPane({ d, slug }: { d: SpaceDetail; slug: string }) {
         </div>
       </div>
       <div className="col" style={{ minHeight: 0 }}>
-        <label className="label">{t("Resultado")}</label>
+        <div className="label">{t("Resultado")}</div>
         <div className={`result${out?.isError ? " err" : ""}`} style={{ flex: 1 }}>
           {out ? out.text : <span style={{ opacity: 0.6 }}>{t("Probá una herramienta para ver lo que devuelve.")}</span>}
         </div>
@@ -425,7 +420,7 @@ function FilesPane({ d, slug, reload }: { d: SpaceDetail; slug: string; reload: 
           <>
             <div className="row">
               <span className="mono ellipsis">{cur}</span>
-              {text !== orig && <span className="chip mustard">{t("Sin guardar")}</span>}
+              {text !== orig && <span className="chip local">{t("Sin guardar")}</span>}
               <span className="spacer" />
               {cur !== "space.json" && (
                 <button className="btn sm ghost danger" onClick={removeFile}>
@@ -440,6 +435,7 @@ function FilesPane({ d, slug, reload }: { d: SpaceDetail; slug: string; reload: 
             </div>
             <textarea
               className="textarea"
+              aria-label={cur}
               value={text ?? ""}
               spellCheck={false}
               onChange={(e) => setText(e.target.value)}
@@ -495,7 +491,7 @@ function ManifestPane({ slug, reload }: { slug: string; reload: () => void }) {
           {t("Guardar")}
         </button>
       </div>
-      <textarea className="textarea" value={text} onChange={(e) => setText(e.target.value)} spellCheck={false} />
+      <textarea className="textarea" aria-label="space.json" value={text} onChange={(e) => setText(e.target.value)} spellCheck={false} />
     </div>
   );
 }
@@ -522,52 +518,51 @@ function PermissionsPane({ d, slug, reload }: { d: SpaceDetail; slug: string; re
       toast((e as Error).message, true);
     }
   };
-  const KIND: Record<string, string> = { network: "Acceso a internet", docker: "Correr con Docker", delete: "Borrar el space" };
   return (
-    <div style={{ overflow: "auto" }}>
+    <div className="scroll" style={{ maxWidth: 860 }}>
       {d.pending.map((r) => (
         <div key={r.id} className="banner">
-          <Warning size={20} weight="duotone" />
-          <div>
-            <b>{t(KIND[r.kind] ?? r.kind)}</b>
+          <Warning size={20} />
+          <div className="txt">
+            <b>{t(ASKED[r.kind] ?? r.kind)}</b>
             {r.reason && <div className="small">{t("Motivo")}: {r.reason}</div>}
             <div className="tiny">{t("Lo pidió una IA por MCP.")}</div>
           </div>
           <button className="btn sm" onClick={() => answer(r.id, false)}>
             {t("Rechazar")}
           </button>
-          <button className={`btn sm ${r.kind === "delete" ? "danger" : "primary"}`} style={{ marginLeft: 0 }} onClick={() => answer(r.id, true)}>
+          <button className={`btn sm ${r.kind === "delete" ? "danger" : "primary"}`} onClick={() => answer(r.id, true)}>
             {t("Aprobar")}
           </button>
         </div>
       ))}
-      <div className="card" style={{ padding: "0 20px" }}>
-        <div className="perm">
-          <ShieldCheck size={24} weight="duotone" color="var(--olive)" />
+      <div className="card">
+        <div className="set-row">
+          <ShieldCheck size={22} />
           <div className="txt">
             <b>{t("Aislado en su carpeta")}</b>
-            <span className="small muted">{t("Solo puede leer y escribir dentro de su carpeta. Siempre activo.")}</span>
+            <span>{t("Solo puede leer y escribir dentro de su carpeta. Siempre activo.")}</span>
           </div>
         </div>
-        <div className="perm">
-          <Globe size={24} weight="duotone" />
+        <div className="set-row">
+          <Globe size={22} />
           <div className="txt">
             <b>{t("Acceso a internet")}</b>
-            <span className="small muted">
+            <span>
               {t("Sin esto, solo llega a sí mismo y a la API de modelos de Spaces. La preparación (instalar dependencias) sí puede descargar.")}
               {d.manifest.permissions.network && !d.permissions.network && ` ${t("Su space.json lo pide.")}`}
             </span>
           </div>
-          <Switch on={d.permissions.network} onChange={(v) => set({ network: v })} />
+          <Switch label={t("Acceso a internet")} on={d.permissions.network} onChange={(v) => set({ network: v })} />
         </div>
         {d.manifest.type === "docker" && (
-          <div className="perm">
-            <Cube size={24} weight="duotone" />
+          <div className="set-row">
+            <Cube size={22} />
             <div className="txt">
               <b>{t("Correr con Docker")}</b>
-              <span className="small muted">{t("Construye y corre su Dockerfile en un contenedor sin privilegios. Un contenedor tiene red para publicar su puerto.")}</span>
+              <span>{t("Construye y corre su Dockerfile en un contenedor sin privilegios. Un contenedor tiene red para publicar su puerto.")}</span>
             </div>
-            <Switch on={d.permissions.docker} onChange={(v) => set({ docker: v })} />
+            <Switch label={t("Correr con Docker")} on={d.permissions.docker} onChange={(v) => set({ docker: v })} />
           </div>
         )}
       </div>

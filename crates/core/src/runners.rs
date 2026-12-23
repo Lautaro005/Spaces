@@ -35,8 +35,8 @@ pub struct Runner {
 pub const RUNNERS: &[Runner] = &[
     Runner {
         kind: "static",
-        label: "Estático",
-        label_en: "Static",
+        label: "Página web",
+        label_en: "Web page",
         description: "HTML, CSS y JavaScript servidos por Spaces. Sin instalar nada.",
         description_en: "HTML, CSS and JavaScript served by Spaces. Nothing to install.",
         icon: "browser",

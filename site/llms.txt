@@ -11,9 +11,9 @@
 - Kinds of space: static, gradio, streamlit, node, docker, tool (functions an AI calls as `<space>__<tool>`)
 - space.json: name, slug, description, type, version, run {command, setup, port, env}, models, permissions {network}, tools, icon
 - Models: Claude Code, Codex, Gemini CLI, Ollama, llama.cpp, OpenCue agents, through a local OpenAI-compatible API (`http://127.0.0.1:47992/v1`, token per space, only the models the space's `space.json` lists)
-- Isolation: a space sees only its folder; internet, Docker and deleting a space need the user's approval in the app
+- Isolation: a space sees only its folder; internet, Docker and deleting a space need the user's approval in the app; Settings → Permissions shows every permission in one place
 - MCP tools: list_templates, list_spaces, get_space, create_space, list_files, read_file, write_file, edit_file, delete_file, update_manifest, run_space, stop_space, space_status, space_logs, call_space, call_tool, check_space, list_models, request_permission, delete_space
-- MCP by URL: port 47991 through Tailscale Funnel (port 10000), ngrok or Cloudflare, with a secret token; read-only by default
+- MCP by URL: port 47991 through Tailscale Funnel (port 443), ngrok or Cloudflare, with a secret token; read-only by default
 
 ## Links
 

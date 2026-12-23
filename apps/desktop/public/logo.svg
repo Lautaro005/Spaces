@@ -1,7 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Spaces">
-  <rect x="2" y="2" width="60" height="60" rx="17" fill="#1c1917"/>
-  <rect x="13" y="13" width="17" height="17" rx="5" fill="#c2410c"/>
-  <rect x="34" y="13" width="17" height="17" rx="5" fill="#faf8f4"/>
-  <rect x="13" y="34" width="17" height="17" rx="5" fill="#faf8f4"/>
-  <circle cx="42.5" cy="42.5" r="8.5" fill="#ca8a04"/>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="7" fill="#111"/><rect x="6.500" y="6.500" width="8.500" height="8.500" rx="2" fill="#f2549f"/><rect x="17" y="6.500" width="8.500" height="8.500" rx="2" fill="#fff"/><rect x="6.500" y="17" width="8.500" height="8.500" rx="2" fill="#fff"/><circle cx="21.250" cy="21.250" r="4.250" fill="#f2549f"/></svg>

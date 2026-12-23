@@ -17,6 +17,32 @@ pub const MAX_SPACE: u64 = 200 * 1024 * 1024;
 /// never written by the file tools.
 pub const MANAGED: &[&str] = &[".spaces", ".venv", "node_modules", "__pycache__", ".git"];
 
+/// Moves the whole spaces folder to a place that doesn't exist yet (or is an empty folder).
+pub fn relocate(from: &Path, to: &Path) -> Result<()> {
+    if !to.is_absolute() {
+        bail!("elegí una carpeta (ruta completa)");
+    }
+    let home = util::home_dir();
+    if to.starts_with(from) || from.starts_with(to) || to.starts_with(&home) {
+        bail!("no puedo mover la carpeta ahí: elegí otra");
+    }
+    if to.symlink_metadata().is_ok() {
+        // Only an empty folder goes away: `remove_dir` refuses one with anything in it.
+        std::fs::remove_dir(to)
+            .map_err(|_| anyhow!("{} ya existe y no está vacía", to.display()))?;
+    }
+    if let Some(p) = to.parent() {
+        std::fs::create_dir_all(p)?;
+    }
+    std::fs::rename(from, to).with_context(|| {
+        format!(
+            "no pude mover la carpeta a {} (si está en otro disco, movela a mano y elegila en Ajustes)",
+            to.display()
+        )
+    })?;
+    Ok(())
+}
+
 #[derive(Clone, Debug)]
 pub struct Store {
     pub root: PathBuf,
@@ -358,6 +384,26 @@ mod tests {
         let files = s.files("mi-demo").unwrap();
         assert!(files.iter().any(|f| f["path"] == "space.json"));
         assert_eq!(s.used_ports().len(), 2);
+    }
+
+    #[test]
+    fn relocate_never_overwrites() {
+        let t = tempfile::tempdir().unwrap();
+        let from = t.path().join("Documents/Spaces");
+        let s = Store::open(&from).unwrap();
+        s.create("Demo", "static", "", 48150).unwrap();
+        let busy = t.path().join("busy");
+        std::fs::create_dir(&busy).unwrap();
+        std::fs::write(busy.join("mine.txt"), "x").unwrap();
+        assert!(relocate(&from, &busy).is_err());
+        assert!(relocate(&from, &from.join("inside")).is_err());
+        assert!(relocate(&from, Path::new("Spaces")).is_err());
+        assert!(from.join("demo/space.json").is_file());
+        let to = t.path().join("Spaces");
+        std::fs::create_dir(&to).unwrap();
+        relocate(&from, &to).unwrap();
+        assert!(!from.exists());
+        assert_eq!(Store::open(&to).unwrap().list().len(), 1);
     }
 
     #[test]

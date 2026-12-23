@@ -16,7 +16,7 @@ use serde::Deserialize;
 use serde_json::{json, Value};
 
 use crate::store::Store;
-use crate::{approvals, mcp, models, remote, runners, sandbox, settings, supervisor, util};
+use crate::{access, approvals, mcp, models, remote, runners, sandbox, settings, supervisor, util};
 
 #[derive(rust_embed::RustEmbed)]
 #[folder = "../../apps/desktop/dist"]
@@ -43,6 +43,7 @@ fn store() -> Result<Store, ApiError> {
     let dir = s
         .spaces_dir
         .ok_or_else(|| ApiError(StatusCode::CONFLICT, "no_folder".into()))?;
+    access::gate(&dir).map_err(|code| ApiError(StatusCode::CONFLICT, code.into()))?;
     Store::open(&dir).map_err(ApiError::from)
 }
 
@@ -200,6 +201,7 @@ async fn set_folder(Json(b): Json<Folder>) -> R {
             "esa carpeta es de Spaces: elegí otra".into(),
         ));
     }
+    settle(&p).await?;
     let st = Store::open(&p)?;
     supervisor::stop_all().await;
     let mut s = settings::load();
@@ -207,6 +209,57 @@ async fn set_folder(Json(b): Json<Folder>) -> R {
     s.onboarded = true;
     settings::save(&s);
     Ok(Json(json!({"path": st.root})))
+}
+
+/// Waits for the user's answer to macOS about a folder they just chose.
+async fn settle(dir: &std::path::Path) -> Result<(), ApiError> {
+    access::retry();
+    for _ in 0..600 {
+        match access::gate(dir) {
+            Ok(()) => return Ok(()),
+            Err(access::WAITING) => tokio::time::sleep(std::time::Duration::from_millis(200)).await,
+            Err(code) => return Err(ApiError(StatusCode::CONFLICT, code.into())),
+        }
+    }
+    Err(ApiError(StatusCode::CONFLICT, access::WAITING.into()))
+}
+
+/// Takes the whole spaces folder somewhere else (out of Documents, where macOS asks about it) and
+/// uses it from there. A single rename: it is either in the old place or in the new one.
+async fn move_folder(Json(b): Json<Folder>) -> R {
+    let from = store()?.root;
+    let to = util::expand(b.path.trim());
+    supervisor::stop_all().await;
+    crate::store::relocate(&from, &to)?;
+    // Python environments keep full paths inside: they are made again on the next run.
+    let st = Store::open(&to)?;
+    for (slug, _) in st.list() {
+        let _ = std::fs::remove_file(sandbox::run_dir(&slug).join("setup.key"));
+        let _ = std::fs::remove_dir_all(st.dir(&slug)?.join(".venv"));
+    }
+    let mut s = settings::load();
+    s.spaces_dir = Some(st.root.clone());
+    settings::save(&s);
+    Ok(Json(json!({"path": st.root})))
+}
+
+// ---------- permissions of this computer ----------
+
+async fn access_get() -> R {
+    let v = tokio::task::spawn_blocking(|| access::public(&settings::load()))
+        .await
+        .map_err(|e| ApiError(StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?;
+    Ok(Json(v))
+}
+
+async fn access_retry() -> R {
+    access::retry();
+    access_get().await
+}
+
+async fn access_system() -> R {
+    access::open_system_settings()?;
+    ok()
 }
 
 // ---------- spaces ----------
@@ -220,6 +273,10 @@ async fn list() -> R {
         .map(|(slug, m)| {
             let mut v = mcp::space_summary(&st, slug, m);
             v["pending"] = json!(pending.iter().filter(|r| &r.slug == slug).count());
+            if let Ok(m) = m {
+                v["models"] = json!(m.models);
+                v["asks_network"] = json!(m.permissions.network);
+            }
             v
         })
         .collect();
@@ -503,6 +560,10 @@ pub fn router(port: u16) -> Router {
         .route("/api/settings", get(get_settings).put(put_settings))
         .route("/api/pick-folder", post(pick))
         .route("/api/folder", post(set_folder))
+        .route("/api/folder/move", post(move_folder))
+        .route("/api/access", get(access_get))
+        .route("/api/access/retry", post(access_retry))
+        .route("/api/access/system-settings", post(access_system))
         .route("/api/spaces", get(list).post(create))
         .route("/api/spaces/{slug}", get(detail).delete(delete_space))
         .route("/api/spaces/{slug}/run", post(run))

@@ -55,6 +55,9 @@ export type SpaceSummary = {
   size: number;
   has_tools: boolean;
   pending: number;
+  models?: string[];
+  /** Its space.json asks for the internet (it counts only once the user allows it). */
+  asks_network?: boolean;
   state: RunState;
   error?: string;
 };
@@ -79,6 +82,8 @@ export type Manifest = {
 };
 
 export type Request = { id: string; slug: string; kind: "network" | "docker" | "delete"; reason: string; created: string };
+
+export type Grants = { grants: Record<string, { network: boolean; docker: boolean }>; pending: Request[] };
 
 export type SpaceDetail = {
   manifest: Manifest;
@@ -114,6 +119,20 @@ export type Settings = {
   llamacpp_url: string;
   onboarded: boolean;
   english: boolean;
+};
+
+/** What Spaces reaches on this computer (Settings → Permissions). */
+export type Access = {
+  platform: string;
+  folder: {
+    path: string;
+    /** The place macOS asks about that holds it: "desktop", "documents"… */
+    place: string | null;
+    status: "ok" | "waiting" | "denied";
+    /** Where it could live without macOS asking. */
+    quiet: string | null;
+  } | null;
+  places: { id: string; path: string; writes: boolean; exists: boolean }[];
 };
 
 export type Template = {

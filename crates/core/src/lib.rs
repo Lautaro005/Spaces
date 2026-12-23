@@ -7,6 +7,7 @@
 //! user grants (`approvals`), the MCP server (`mcp`, also by URL in `remote`) and the local HTTP
 //! server the UI talks to (`http`).
 
+pub mod access;
 pub mod approvals;
 pub mod bridge;
 pub mod checker;
